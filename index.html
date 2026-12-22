@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>전룡이와 함께하는 전통시장 소방안전 3D 메타버스</title>
+    <title>불이야 — 전통시장 소방안전 시뮬레이터</title>
     <link
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
@@ -15,13 +15,17 @@
     <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
     <style>
       :root {
-        color-scheme: dark;
+        color-scheme: light;
         font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont,
           'Segoe UI', Roboto, sans-serif;
-        --bg-glass: rgba(15, 23, 42, 0.84);
-        --border-glass: rgba(148, 163, 184, 0.28);
-        --text-main: #f8fafc;
-        --text-muted: #cbd5e1;
+        --bg-glass: rgba(255, 252, 245, 0.92);
+        --border-glass: rgba(15, 23, 42, 0.14);
+        --text-main: #0f172a;
+        --text-muted: #475569;
+        --navy: #0f172a;
+        --navy-soft: #1e293b;
+        --orange: #f97316;
+        --orange-deep: #ea580c;
       }
 
       * {
@@ -35,7 +39,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #0f172a;
+        background: #faf6ee;
         color: var(--text-main);
         touch-action: none;
         user-select: none;
@@ -85,7 +89,7 @@
         border: 1px solid var(--border-glass);
         border-radius: 14px;
         padding: 10px 12px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
       }
 
       .brand-title {
@@ -93,8 +97,16 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 6px;
-        font-size: 13px;
-        font-weight: 700;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--navy);
+        margin-bottom: 2px;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
         margin-bottom: 8px;
       }
 
@@ -102,18 +114,8 @@
         width: 9px;
         height: 9px;
         border-radius: 999px;
-        background: #22c55e;
-        box-shadow: 0 0 8px #22c55e;
-      }
-
-      .provider-chip {
-        font-size: 10px;
-        font-weight: 600;
-        padding: 2px 7px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.16);
-        color: #7dd3fc;
-        border: 1px solid rgba(56, 189, 248, 0.32);
+        background: var(--orange);
+        box-shadow: 0 0 8px rgba(249, 115, 22, 0.65);
       }
 
       .market-switcher {
@@ -128,28 +130,109 @@
         gap: 5px;
         padding: 6px 10px;
         border-radius: 9px;
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        background: rgba(30, 41, 59, 0.8);
-        color: var(--text-muted);
-        font-size: 12px;
-        font-weight: 600;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        background: #ffffff;
+        color: var(--navy);
+        font-size: 11.5px;
+        font-weight: 700;
         cursor: pointer;
       }
 
       .market-btn.is-active {
-        background: #16a34a;
-        border-color: #4ade80;
+        background: var(--orange);
+        border-color: var(--orange-deep);
         color: #ffffff;
       }
 
-      .gps-readout {
-        margin-top: 7px;
-        font-size: 11px;
-        color: #94a3b8;
-        font-variant-numeric: tabular-nums;
+      .market-btn.is-planned {
+        background: rgba(255, 255, 255, 0.6);
+        border-style: dashed;
+        border-color: rgba(15, 23, 42, 0.22);
+        color: #64748b;
       }
 
-      /* 3단계 시나리오 바 */
+      .mode-toggle-group {
+        display: inline-flex;
+        background: var(--bg-glass);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--border-glass);
+        border-radius: 11px;
+        padding: 3px;
+        gap: 3px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+      }
+
+      .mode-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .mode-btn.is-active {
+        background: var(--navy);
+        color: #ffffff;
+      }
+
+      .hud-primary-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+
+      .tools-drawer {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 10px;
+        border-radius: 14px;
+        background: var(--bg-glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-glass);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        max-width: 280px;
+      }
+
+      .tools-drawer.hidden {
+        display: none;
+      }
+
+      .count-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--orange);
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 800;
+      }
+
+      .bottom-tech-caption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        font-size: 10px;
+        color: var(--navy-soft);
+        background: var(--bg-glass);
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-glass);
+      }
+
       .scenario-header {
         display: flex;
         align-items: center;
@@ -159,14 +242,14 @@
 
       .scenario-label {
         font-size: 11px;
-        font-weight: 700;
-        color: #cbd5e1;
+        font-weight: 800;
+        color: var(--navy-soft);
       }
 
       .collapse-btn {
         background: transparent;
         border: none;
-        color: #cbd5e1;
+        color: var(--text-muted);
         cursor: pointer;
         font-size: 12px;
         padding: 2px 6px;
@@ -190,40 +273,35 @@
         gap: 2px;
         padding: 7px 9px;
         border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        background: rgba(30, 41, 59, 0.72);
-        color: #cbd5e1;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: #ffffff;
+        color: var(--text-muted);
         cursor: pointer;
         text-align: left;
       }
 
       .step-num {
         font-size: 10px;
-        font-weight: 700;
-        opacity: 0.8;
+        font-weight: 800;
+        opacity: 0.78;
       }
 
       .step-name {
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
       }
 
-      .step-tab.is-active.step-1 {
-        background: rgba(245, 158, 11, 0.24);
-        border-color: #fbbf24;
-        color: #fef3c7;
-      }
-
+      .step-tab.is-active.step-1,
       .step-tab.is-active.step-2 {
-        background: rgba(239, 68, 68, 0.28);
-        border-color: #f87171;
-        color: #fee2e2;
+        background: linear-gradient(135deg, #f97316, #ea580c);
+        border-color: #c2410c;
+        color: #ffffff;
       }
 
       .step-tab.is-active.step-3 {
-        background: rgba(14, 165, 233, 0.26);
-        border-color: #38bdf8;
-        color: #e0f2fe;
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        border-color: #0f172a;
+        color: #ffffff;
       }
 
       /* 우측 상단 액션 버튼 */
@@ -245,25 +323,25 @@
         font-weight: 700;
         cursor: pointer;
         border: 1px solid transparent;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
         white-space: nowrap;
       }
 
       .action-btn--fire {
         background: linear-gradient(135deg, #ef4444, #dc2626);
-        border-color: #fca5a5;
+        border-color: #b91c1c;
         color: #fff;
       }
 
       .action-btn--memo {
-        background: linear-gradient(135deg, #0ea5e9, #0284c7);
-        border-color: #7dd3fc;
+        background: linear-gradient(135deg, #f97316, #ea580c);
+        border-color: #c2410c;
         color: #fff;
       }
 
       .action-btn--excel {
-        background: linear-gradient(135deg, #16a34a, #15803d);
-        border-color: #86efac;
+        background: var(--navy);
+        border-color: var(--navy-soft);
         color: #fff;
       }
 
@@ -271,39 +349,24 @@
         background: var(--bg-glass);
         backdrop-filter: blur(10px);
         border-color: var(--border-glass);
-        color: #e2e8f0;
+        color: var(--navy);
       }
 
       .action-btn--toggle.is-active {
-        background: rgba(16, 185, 129, 0.28);
-        border-color: #34d399;
-        color: #d1fae5;
+        background: var(--navy);
+        border-color: var(--navy);
+        color: #ffffff;
       }
 
       .action-btn--locate {
-        padding: 5px 9px;
-        border-radius: 8px;
-        border: 1px solid rgba(74, 222, 128, 0.45);
-        background: rgba(22, 163, 74, 0.22);
-        color: #bbf7d0;
+        padding: 6px 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        background: var(--navy);
+        color: #ffffff;
         font-size: 11px;
         font-weight: 700;
         cursor: pointer;
-      }
-
-      .gps-row {
-        margin-top: 7px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .gps-readout {
-        font-size: 11px;
-        color: #94a3b8;
-        font-variant-numeric: tabular-nums;
       }
 
       .form-group {
@@ -316,7 +379,7 @@
       .form-label {
         font-size: 11px;
         font-weight: 700;
-        color: #cbd5e1;
+        color: var(--navy-soft);
       }
 
       .form-select,
@@ -325,9 +388,9 @@
         width: 100%;
         padding: 8px 10px;
         border-radius: 9px;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        background: rgba(30, 41, 59, 0.9);
-        color: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.18);
+        background: #ffffff;
+        color: var(--navy);
         font-size: 12px;
         font-family: inherit;
       }
@@ -347,9 +410,9 @@
         width: 100%;
         padding: 8px 10px;
         border-radius: 9px;
-        border: 1px solid rgba(56, 189, 248, 0.5);
-        background: rgba(14, 165, 233, 0.18);
-        color: #bae6fd;
+        border: 1px solid rgba(15, 23, 42, 0.18);
+        background: #f1f5f9;
+        color: var(--navy);
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
@@ -360,7 +423,7 @@
         width: 100%;
         padding: 9px;
         border-radius: 10px;
-        border: 1px solid #fca5a5;
+        border: 1px solid #dc2626;
         background: #dc2626;
         color: #fff;
         font-size: 12px;
@@ -393,15 +456,15 @@
         top: 16px;
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(15, 23, 42, 0.94);
-        border: 1px solid #4ade80;
-        color: #ecfdf5;
+        background: var(--navy);
+        border: 1.5px solid var(--orange);
+        color: #ffffff;
         padding: 9px 16px;
         border-radius: 999px;
         font-size: 12px;
         font-weight: 700;
         z-index: 60;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
         max-width: 90vw;
         text-align: center;
       }
@@ -410,24 +473,13 @@
         display: none;
       }
 
-      .evac-pill {
-        margin-top: 6px;
-        padding: 6px 10px;
-        border-radius: 9px;
-        background: rgba(16, 185, 129, 0.2);
-        border: 1px solid rgba(52, 211, 153, 0.5);
-        color: #d1fae5;
-        font-size: 11px;
-        font-weight: 700;
-      }
-
       .detour-pill {
         margin-top: 6px;
         padding: 6px 10px;
         border-radius: 9px;
-        background: rgba(249, 115, 22, 0.2);
-        border: 1px solid rgba(251, 146, 60, 0.55);
-        color: #ffedd5;
+        background: rgba(249, 115, 22, 0.14);
+        border: 1px solid rgba(234, 88, 12, 0.45);
+        color: #9a3412;
         font-size: 11px;
         font-weight: 700;
       }
@@ -448,15 +500,15 @@
         border: 1px solid var(--border-glass);
         border-radius: 14px;
         padding: 12px;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
       }
 
       .scenario-panel--danger {
-        border-color: rgba(248, 113, 113, 0.55);
+        border-color: rgba(239, 68, 68, 0.45);
       }
 
       .scenario-panel--response {
-        border-color: rgba(56, 189, 248, 0.5);
+        border-color: rgba(15, 23, 42, 0.28);
       }
 
       .panel-title-row {
@@ -464,7 +516,8 @@
         align-items: center;
         gap: 6px;
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 800;
+        color: var(--navy);
         margin-bottom: 6px;
       }
 
@@ -477,7 +530,8 @@
 
       .panel-origin {
         font-size: 11px;
-        color: #fecaca;
+        font-weight: 700;
+        color: #b91c1c;
         margin-bottom: 8px;
       }
 
@@ -489,19 +543,19 @@
 
       .alert-chip {
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
         padding: 5px 9px;
         border-radius: 8px;
-        border: 1px solid rgba(251, 191, 36, 0.45);
-        background: rgba(245, 158, 11, 0.16);
-        color: #fef3c7;
+        border: 1px solid rgba(234, 88, 12, 0.4);
+        background: rgba(249, 115, 22, 0.12);
+        color: #9a3412;
         cursor: pointer;
       }
 
       .alert-chip--safe {
-        border-color: rgba(74, 222, 128, 0.5);
-        background: rgba(34, 197, 94, 0.18);
-        color: #dcfce7;
+        border-color: rgba(22, 163, 74, 0.45);
+        background: rgba(34, 197, 94, 0.14);
+        color: #166534;
       }
 
       .alert-log-list {
@@ -517,20 +571,20 @@
         gap: 8px;
         padding: 7px 9px;
         border-radius: 9px;
-        background: rgba(239, 68, 68, 0.14);
-        border: 1px solid rgba(248, 113, 113, 0.3);
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.25);
         animation: fadeSlideIn 0.25s ease-out;
       }
 
       .alert-log-main {
         font-size: 12px;
         font-weight: 700;
-        color: #fee2e2;
+        color: #991b1b;
       }
 
       .alert-log-sub {
         font-size: 11px;
-        color: #fecaca;
+        color: #7f1d1d;
         opacity: 0.88;
       }
 
@@ -557,7 +611,7 @@
       }
 
       .swatch-acc {
-        background: #0ea5e9;
+        background: #1e3a8a;
       }
 
       .swatch-blk {
@@ -578,8 +632,8 @@
         gap: 7px;
         padding: 9px 12px;
         border-radius: 10px;
-        border: 1px solid #fca5a5;
-        background: #dc2626;
+        border: 1px solid var(--navy);
+        background: var(--navy);
         color: #fff;
         font-size: 12px;
         font-weight: 700;
@@ -590,29 +644,30 @@
         margin-top: 8px;
         padding: 7px 9px;
         border-radius: 8px;
-        background: rgba(16, 185, 129, 0.22);
-        border: 1px solid rgba(52, 211, 153, 0.5);
-        color: #d1fae5;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #065f46;
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
       }
 
-      /* 모달 */
+      /* 모달 (밝은 흰색 카드 + 상단 포인트 배지 + 풀와이드 오렌지/네이비 버튼) */
       .modal-card {
         position: absolute;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        width: min(92vw, 380px);
-        max-height: 78vh;
+        width: min(92vw, 390px);
+        max-height: 80vh;
         overflow-y: auto;
-        background: rgba(15, 23, 42, 0.95);
+        background: rgba(255, 253, 248, 0.98);
         backdrop-filter: blur(14px);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        border-radius: 16px;
-        padding: 16px;
+        border: 1px solid rgba(15, 23, 42, 0.15);
+        border-radius: 18px;
+        padding: 18px;
         z-index: 40;
-        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+        color: var(--navy);
       }
 
       .modal-card.hidden {
@@ -623,12 +678,24 @@
         width: min(95vw, 760px);
       }
 
+      .modal-top-badge {
+        display: inline-block;
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(249, 115, 22, 0.14);
+        color: var(--orange-deep);
+        margin-bottom: 6px;
+      }
+
       .memo-table-wrap {
         width: 100%;
         overflow-x: auto;
         margin-top: 8px;
         border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.28);
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: #ffffff;
       }
 
       .memo-table {
@@ -641,27 +708,27 @@
       .memo-table th,
       .memo-table td {
         padding: 8px 9px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.1);
         vertical-align: middle;
       }
 
       .memo-table th {
-        background: rgba(30, 41, 59, 0.95);
-        color: #94a3b8;
+        background: #f8fafc;
+        color: var(--text-muted);
         font-weight: 700;
         white-space: nowrap;
       }
 
       .memo-table td {
-        color: #f1f5f9;
+        color: var(--navy);
       }
 
       .table-del-btn {
         padding: 4px 8px;
         border-radius: 6px;
-        border: 1px solid rgba(248, 113, 113, 0.5);
-        background: rgba(220, 38, 38, 0.25);
-        color: #fecaca;
+        border: 1px solid rgba(220, 38, 38, 0.35);
+        background: rgba(239, 68, 68, 0.1);
+        color: #b91c1c;
         font-size: 11px;
         font-weight: 700;
         cursor: pointer;
@@ -677,17 +744,19 @@
 
       .modal-header h3 {
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 800;
+        color: var(--navy);
       }
 
       .icon-btn {
-        background: rgba(51, 65, 85, 0.7);
-        border: none;
-        color: #e2e8f0;
+        background: #f1f5f9;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        color: var(--navy);
         border-radius: 8px;
         padding: 4px 8px;
         cursor: pointer;
         font-size: 13px;
+        font-weight: 700;
       }
 
       .modal-sub {
@@ -708,18 +777,18 @@
       }
 
       .status-pill--danger {
-        background: rgba(239, 68, 68, 0.22);
-        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.14);
+        color: #b91c1c;
       }
 
       .status-pill--warning {
-        background: rgba(245, 158, 11, 0.22);
-        color: #fde68a;
+        background: rgba(245, 158, 11, 0.18);
+        color: #9a3412;
       }
 
       .status-pill--safe {
-        background: rgba(34, 197, 94, 0.22);
-        color: #86efac;
+        background: rgba(34, 197, 94, 0.16);
+        color: #166534;
       }
 
       .sensor-summary {
@@ -741,45 +810,50 @@
         display: flex;
         align-items: center;
         gap: 9px;
-        padding: 8px 10px;
+        padding: 9px 11px;
         border-radius: 10px;
-        background: rgba(30, 41, 59, 0.85);
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        color: var(--navy);
         font-size: 12px;
+        font-weight: 600;
         cursor: pointer;
       }
 
       .checklist-item input {
         width: 16px;
         height: 16px;
-        accent-color: #22c55e;
+        accent-color: var(--orange);
       }
 
       .safety-tip-box {
         padding: 10px;
         border-radius: 10px;
-        background: rgba(245, 158, 11, 0.14);
-        border: 1px solid rgba(251, 191, 36, 0.35);
+        background: rgba(249, 115, 22, 0.1);
+        border: 1px solid rgba(249, 115, 22, 0.28);
         font-size: 11px;
         line-height: 1.45;
-        color: #fef3c7;
+        color: #9a3412;
         margin-bottom: 14px;
       }
 
       .primary-btn {
         width: 100%;
-        padding: 10px;
-        border-radius: 10px;
+        padding: 11px;
+        border-radius: 11px;
         border: none;
-        background: #22c55e;
-        color: #052e16;
+        background: linear-gradient(135deg, #f97316, #ea580c);
+        color: #ffffff;
         font-size: 13px;
         font-weight: 800;
         cursor: pointer;
+        box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
       }
 
       .primary-btn:disabled {
-        background: #334155;
-        color: #94a3b8;
+        background: #cbd5e1;
+        color: #64748b;
+        box-shadow: none;
         cursor: not-allowed;
       }
 
@@ -836,7 +910,7 @@
         background: rgba(6, 78, 59, 0.92);
       }
 
-      /* 가상 조이스틱 & 점프 버튼 */
+      /* 가상 조이스틱 */
       .joystick-base {
         position: absolute;
         left: 18px;
@@ -844,46 +918,29 @@
         width: 102px;
         height: 102px;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.55);
-        border: 2px solid rgba(148, 163, 184, 0.42);
+        background: var(--bg-glass);
+        border: 2px solid rgba(15, 23, 42, 0.2);
         backdrop-filter: blur(8px);
         display: flex;
         align-items: center;
         justify-content: center;
         z-index: 25;
         touch-action: none;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
       }
 
       .joystick-knob {
         width: 44px;
         height: 44px;
         border-radius: 999px;
-        background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a);
-        border: 2px solid #bbf7d0;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        background: radial-gradient(circle at 30% 30%, #fb923c, #ea580c);
+        border: 2px solid #ffffff;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
         pointer-events: none;
       }
 
       .jump-btn {
-        position: absolute;
-        right: 18px;
-        bottom: 34px;
-        width: 78px;
-        height: 78px;
-        border-radius: 999px;
-        border: 2px solid #86efac;
-        background: rgba(22, 163, 74, 0.85);
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 800;
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
-        cursor: pointer;
-        z-index: 25;
-        touch-action: none;
-      }
-
-      .jump-btn:active {
-        transform: scale(0.94);
+        display: none;
       }
 
       /* 하단 목표 배지 & 조작 안내 */
@@ -902,21 +959,23 @@
       }
 
       .goal-badge {
-        background: rgba(15, 23, 42, 0.86);
-        border: 1px solid rgba(74, 222, 128, 0.45);
-        color: #dcfce7;
+        background: var(--bg-glass);
+        border: 1px solid rgba(249, 115, 22, 0.4);
+        color: var(--navy);
         padding: 5px 12px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 700;
         text-align: center;
         white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
       }
 
       .controls-hint {
         font-size: 10px;
-        color: rgba(226, 232, 240, 0.8);
-        background: rgba(15, 23, 42, 0.65);
+        color: var(--navy-soft);
+        background: var(--bg-glass);
+        border: 1px solid var(--border-glass);
         padding: 3px 9px;
         border-radius: 999px;
         white-space: nowrap;
@@ -1004,20 +1063,21 @@
           <div class="hud-card">
             <div class="brand-title">
               <span class="dragon-dot"></span>
-              <span>전룡이 소방안전 3D 메타버스</span>
-              <span id="provider-chip" class="provider-chip">OSM · OpenFreeMap 3D</span>
+              <span>불이야 — 전통시장 소방안전 시뮬레이터</span>
             </div>
+            <div class="brand-sub">점검·알림·대피까지 잇는 전통시장 화재 안전</div>
 
             <div class="market-switcher">
               <span class="market-btn is-active" style="cursor: default">
                 📍 광주 말바우시장 (북구 우산동 190-1)
               </span>
-            </div>
-
-            <div class="gps-row">
-              <div id="gps-readout" class="gps-readout">
-                🧭 위도 35.174800 · 경도 126.921200
-              </div>
+              <button
+                type="button"
+                id="planned-market-btn"
+                class="market-btn is-planned"
+              >
+                목포 원도심·전남 시장 (확장 예정)
+              </button>
               <button
                 type="button"
                 id="locate-btn"
@@ -1044,97 +1104,103 @@
             <div id="step-tabs" class="step-tabs">
               <button type="button" class="step-tab step-1 is-active" data-step="1">
                 <span class="step-num">STEP 01</span>
-                <span class="step-name">사전 예방</span>
+                <span class="step-name">예방·점검</span>
               </button>
               <button type="button" class="step-tab step-2" data-step="2">
                 <span class="step-num">STEP 02</span>
-                <span class="step-name">상황 전파</span>
+                <span class="step-name">알림·전파</span>
               </button>
               <button type="button" class="step-tab step-3" data-step="3">
                 <span class="step-num">STEP 03</span>
-                <span class="step-name">초기 대응</span>
+                <span class="step-name">대응·출동</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 우측 상단 액션 버튼 -->
+        <!-- 우측 상단 핵심 액션 3개 + 접이식 훈련/시연 도구 드로어 -->
         <div class="hud-right-actions">
-          <button
-            type="button"
-            id="fire-test-btn"
-            class="action-btn action-btn--fire"
-          >
-            🔥 화재 상황 테스트
-          </button>
-          <button
-            type="button"
-            id="memo-btn"
-            class="action-btn action-btn--memo"
-          >
-            📝 + 소방안전 메모
-          </button>
-          <button
-            type="button"
-            id="excel-btn"
-            class="action-btn action-btn--excel"
-          >
-            📊 신고 목록 엑셀 다운로드
-          </button>
-          <button
-            type="button"
-            id="table-toggle-btn"
-            class="action-btn action-btn--toggle"
-          >
-            📋 신고 목록 표로 보기
-          </button>
-          <button
-            type="button"
-            id="fire-pick-btn"
-            class="action-btn action-btn--toggle"
-          >
-            🔥 화재 구역 지정
-          </button>
-          <button
-            type="button"
-            id="fire-here-btn"
-            class="action-btn action-btn--toggle"
-          >
-            📍 현재 전룡이 위치에 화재 발생
-          </button>
-          <button
-            type="button"
-            id="fire-clear-btn"
-            class="action-btn action-btn--toggle"
-            style="display: none"
-          >
-            🧹 화재 해제/초기화
-          </button>
-          <div
-            id="fire-zone-badge"
-            class="detour-pill"
-            style="display: none; margin-top: 0; border-color: #f87171; background: rgba(185, 28, 28, 0.88); color: #fee2e2"
-          ></div>
-          <button
-            type="button"
-            id="firetruck-sim-btn"
-            class="action-btn action-btn--toggle"
-          >
-            🚒 소방차 출동 시뮬레이션
-          </button>
-          <button
-            type="button"
-            id="firetruck-return-btn"
-            class="action-btn action-btn--fire"
-            style="display: none"
-          >
-            ↩️ 소방서로 복귀
-          </button>
-          <div
-            id="firetruck-status-badge"
-            class="detour-pill"
-            style="display: none; margin-top: 0"
-          ></div>
+          <div class="hud-primary-row">
+            <div class="mode-toggle-group" role="group" aria-label="운용 모드 전환">
+              <button type="button" id="mode-inspect-btn" class="mode-btn is-active">
+                현장 점검
+              </button>
+              <button type="button" id="mode-train-btn" class="mode-btn">
+                3D 모의훈련
+              </button>
+            </div>
+            <button
+              type="button"
+              id="memo-btn"
+              class="action-btn action-btn--memo"
+            >
+              + 위험요소 등록
+            </button>
+            <button
+              type="button"
+              id="table-toggle-btn"
+              class="action-btn action-btn--toggle"
+            >
+              📋 신고 목록 <span id="memo-count-badge" class="count-pill">0</span>
+            </button>
+            <button
+              type="button"
+              id="tools-drawer-btn"
+              class="action-btn action-btn--toggle"
+            >
+              훈련/시연 도구 ▾
+            </button>
+          </div>
+
+          <div id="tools-drawer" class="tools-drawer hidden">
+            <button
+              type="button"
+              id="fire-pick-btn"
+              class="action-btn action-btn--toggle"
+            >
+              🔥 화재 구역 지정
+            </button>
+            <button
+              type="button"
+              id="fire-here-btn"
+              class="action-btn action-btn--toggle"
+            >
+              📍 현재 전룡이 위치에 화재 발생
+            </button>
+            <button
+              type="button"
+              id="fire-clear-btn"
+              class="action-btn action-btn--toggle"
+              style="display: none"
+            >
+              🧹 화재 해제/초기화
+            </button>
+            <div
+              id="fire-zone-badge"
+              class="detour-pill"
+              style="display: none; margin-top: 0; border-color: #f87171; background: rgba(185, 28, 28, 0.88); color: #fee2e2"
+            ></div>
+            <button
+              type="button"
+              id="firetruck-sim-btn"
+              class="action-btn action-btn--toggle"
+            >
+              🚒 소방차 출동 시뮬레이션
+            </button>
+            <button
+              type="button"
+              id="firetruck-return-btn"
+              class="action-btn action-btn--fire"
+              style="display: none"
+            >
+              ↩️ 소방서로 복귀
+            </button>
+            <div
+              id="firetruck-status-badge"
+              class="detour-pill"
+              style="display: none; margin-top: 0"
+            ></div>
+          </div>
         </div>
       </header>
 
@@ -1148,8 +1214,9 @@
 
       <!-- 소방안전 메모 등록 모달 -->
       <div id="memo-modal" class="modal-card hidden" role="dialog">
+        <span class="modal-top-badge">현장 위험요소 신고</span>
         <div class="modal-header">
-          <h3>📝 소방안전 메모 / 위험요소 신고</h3>
+          <h3>📝 위험요소 / 소방안전 메모 등록</h3>
           <button type="button" id="close-memo-btn" class="icon-btn">✕</button>
         </div>
         <button type="button" id="pick-map-btn" class="secondary-btn">
@@ -1203,7 +1270,17 @@
       <div id="memo-table-modal" class="modal-card modal-card--wide hidden" role="dialog">
         <div class="modal-header">
           <h3>📋 신고 및 소방안전 메모 목록</h3>
-          <button type="button" id="close-table-btn" class="icon-btn">✕</button>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <button
+              type="button"
+              id="excel-btn"
+              class="action-btn action-btn--excel"
+              style="padding: 5px 10px; font-size: 11px"
+            >
+              📊 엑셀(.csv) 다운로드
+            </button>
+            <button type="button" id="close-table-btn" class="icon-btn">✕</button>
+          </div>
         </div>
         <div id="memo-table-body"></div>
       </div>
@@ -1213,13 +1290,18 @@
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
 
-      <!-- 하단 목표 배지 & 조작 안내 -->
+      <!-- 하단 미니 범례 & 작은 좌표/타일 캡션 -->
       <footer class="bottom-badges">
         <div class="goal-badge">
           목표: 연쇄 화재 확산 및 초기 대응 지연 위험 감소
         </div>
         <div class="controls-hint">
           PC: WASD/방향키 이동 · 드래그 회전 · 휠 줌
+        </div>
+        <div class="bottom-tech-caption">
+          <span id="gps-readout">🧭 위도 35.174800 · 경도 126.921200</span>
+          <span>·</span>
+          <span id="provider-chip">OSM · OpenFreeMap 3D</span>
         </div>
       </footer>
     </div>
@@ -1348,13 +1430,13 @@
           id: 'prev-malbau-1',
           marketId: 'malbau',
           kind: 'electric_heat_smoke',
-          title: '분전반 열·전기 이상 감지',
-          locationName: '말바우시장 A동 건어물 골목 12호',
+          title: '[예시] 분전반 열·전기 센서 (연동 예정)',
+          locationName: '[예시] 말바우시장 A동 건어물 골목 12호',
           lng: 126.92145,
           lat: 35.17502,
           radiusMeters: 9,
           status: 'danger',
-          sensorSummary: '누설전류 32mA · 분전반 온도 64℃ 감지',
+          sensorSummary: '[예시] 누설전류 32mA · 분전반 온도 64℃ (IoT 센서 연동 예정)',
           safetyTip:
             '문어발식 멀티탭 사용을 금지하고, 영업 종료 전 전열기구 플러그와 메인 차단기를 반드시 점검하세요.',
           checklist: [
@@ -1367,13 +1449,13 @@
           id: 'prev-malbau-2',
           marketId: 'malbau',
           kind: 'cctv_obstacle',
-          title: 'CCTV 소방통로 적치물 감지',
-          locationName: '말바우시장 중앙 통로 북측 진입부',
+          title: '[예시] AI CCTV 통로 장애물 (연동 예정)',
+          locationName: '[예시] 말바우시장 중앙 통로 북측 진입부',
           lng: 126.92092,
           lat: 35.17468,
           radiusMeters: 11,
           status: 'warning',
-          sensorSummary: 'AI CCTV: 유효 소방통로 폭 2.1m 미만 감지 (적치 박스)',
+          sensorSummary: '[예시] 유효 소방통로 폭 2.1m 미만 감지 (AI CCTV 연동 예정)',
           safetyTip:
             '전통시장 소방통로는 최소 3m 이상 확보되어야 소방차 진입 및 초기 진압이 가능합니다.',
           checklist: [
@@ -1386,16 +1468,10 @@
 
       const fireSpreadZones = {
         malbau: {
-          originName: '말바우시장 A동 12호 (화재 테스트 지점)',
-          lng: 126.92145,
-          lat: 35.17502,
-          spreadRadiusMeters: 38,
-          adjacentStores: [
-            { name: '인접 11호 점포', lng: 126.92128, lat: 35.17512 },
-            { name: '인접 13호 점포', lng: 126.92162, lat: 35.17492 },
-            { name: '맞은편 B동 4호', lng: 126.92134, lat: 35.17484 },
-            { name: '모서리 약국·잡화', lng: 126.92158, lat: 35.17515 },
-          ],
+          originName: '[예시] 말바우시장 중심 구역',
+          lng: 126.9212,
+          lat: 35.1748,
+          spreadRadiusMeters: 40,
         },
       };
 
@@ -1534,25 +1610,57 @@
       }
 
       // =========================================================================
-      // 4. 전남대 마스코트 '전룡이' 로우폴리 3D 캐릭터 생성 & 애니메이션
+      // 4. 전남대 마스코트 '전룡이' 정교화 3D 캐릭터 생성 & 애니메이션
+      //    (추후 실제 .glb 모델 교체 시 loadCharacterRig 패턴으로 확장 가능)
       // =========================================================================
       function createJeonryongiRig() {
         const root = new THREE.Group();
-        const mainGreen = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.55 });
-        const darkGreen = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
-        const bellyCream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
-        const hornGold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 });
-        const eyeBlack = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
-        const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-        const cheekPink = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.6 });
+        const mainGreen = new THREE.MeshStandardMaterial({
+          color: 0x22c55e,
+          roughness: 0.6,
+          metalness: 0.05,
+        });
+        const lightGreen = new THREE.MeshStandardMaterial({
+          color: 0x4ade80,
+          roughness: 0.58,
+          metalness: 0.05,
+        });
+        const darkGreen = new THREE.MeshStandardMaterial({
+          color: 0x15803d,
+          roughness: 0.65,
+          metalness: 0.05,
+        });
+        const bellyCream = new THREE.MeshStandardMaterial({
+          color: 0xfef3c7,
+          roughness: 0.72,
+          metalness: 0.02,
+        });
+        const hornIvory = new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          roughness: 0.55,
+          metalness: 0.08,
+        });
+        const eyeBlack = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          roughness: 0.25,
+          metalness: 0.1,
+        });
+        const eyeWhite = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.2,
+        });
+        const cheekPink = new THREE.MeshStandardMaterial({
+          color: 0xfb7185,
+          roughness: 0.65,
+        });
         const wingGreen = new THREE.MeshStandardMaterial({
           color: 0x86efac,
-          roughness: 0.5,
+          roughness: 0.58,
           side: THREE.DoubleSide,
         });
 
         const shadowMesh = new THREE.Mesh(
-          new THREE.CircleGeometry(0.58, 24),
+          new THREE.CircleGeometry(0.62, 24),
           new THREE.MeshBasicMaterial({
             color: 0x0f172a,
             transparent: true,
@@ -1566,7 +1674,7 @@
 
         // 현재 GPS 위치 강조 펄스 링 (전룡이 발밑)
         const pulseRing = new THREE.Mesh(
-          new THREE.RingGeometry(0.72, 0.92, 32),
+          new THREE.RingGeometry(0.75, 0.96, 32),
           new THREE.MeshBasicMaterial({
             color: 0x38bdf8,
             transparent: true,
@@ -1582,101 +1690,160 @@
         const bodyGroup = new THREE.Group();
         root.add(bodyGroup);
 
-        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 16), mainGreen);
-        torso.scale.set(1, 1.15, 0.95);
+        // 1. 통통한 몸통 + 연노랑/크림색 둥근 배 무늬
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 18), mainGreen);
+        torso.scale.set(1.04, 1.16, 0.96);
         torso.position.set(0, 0.78, 0);
         bodyGroup.add(torso);
 
-        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), bellyCream);
-        belly.scale.set(0.9, 1.05, 0.55);
-        belly.position.set(0, 0.75, 0.26);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.39, 20, 16), bellyCream);
+        belly.scale.set(0.92, 1.06, 0.56);
+        belly.position.set(0, 0.74, 0.27);
         bodyGroup.add(belly);
 
+        // 등 라인 둥근 볏 (등에서 꼬리까지 이어짐)
+        [
+          [0, 1.08, -0.44, 0.08],
+          [0, 0.88, -0.49, 0.075],
+          [0, 0.68, -0.48, 0.07],
+        ].forEach(([cx, cy, cz, cr]) => {
+          const ridge = new THREE.Mesh(new THREE.SphereGeometry(cr, 10, 10), hornIvory);
+          ridge.scale.set(0.8, 1.1, 1.3);
+          ridge.position.set(cx, cy, cz);
+          bodyGroup.add(ridge);
+        });
+
+        // 2. 둥글고 귀여운 얼굴/머리 그룹
         const headGroup = new THREE.Group();
-        headGroup.position.set(0, 1.42, 0.06);
+        headGroup.position.set(0, 1.44, 0.06);
         bodyGroup.add(headGroup);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 18), mainGreen);
-        head.scale.set(1.06, 0.96, 1.04);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 24, 20), lightGreen);
+        head.scale.set(1.08, 0.96, 1.04);
         headGroup.add(head);
 
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), mainGreen);
-        snout.scale.set(1.1, 0.8, 0.9);
-        snout.position.set(0, -0.08, 0.3);
+        // 살짝 튀어나온 주둥이 + 작은 콧구멍
+        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), lightGreen);
+        snout.scale.set(1.12, 0.78, 0.92);
+        snout.position.set(0, -0.09, 0.31);
         headGroup.add(snout);
 
         [-1, 1].forEach((s) => {
-          const eyeGroup = new THREE.Group();
-          eyeGroup.position.set(s * 0.17, 0.06, 0.35);
-          eyeGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), eyeBlack));
-          const glint = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeWhite);
-          glint.position.set(s * 0.02, 0.03, 0.058);
-          eyeGroup.add(glint);
-          headGroup.add(eyeGroup);
-
-          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), cheekPink);
-          cheek.scale.set(1.1, 0.7, 0.5);
-          cheek.position.set(s * 0.27, -0.06, 0.28);
-          headGroup.add(cheek);
-
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 10), hornGold);
-          horn.position.set(s * 0.18, 0.38, -0.04);
-          horn.rotation.z = -s * 0.28;
-          horn.rotation.x = -0.15;
-          headGroup.add(horn);
+          const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), darkGreen);
+          nostril.position.set(s * 0.07, -0.03, 0.51);
+          headGroup.add(nostril);
         });
 
+        // 웃는 입 라인 (Torus 호)
+        const smile = new THREE.Mesh(
+          new THREE.TorusGeometry(0.11, 0.018, 8, 16, Math.PI * 0.78),
+          darkGreen
+        );
+        smile.position.set(0, -0.14, 0.44);
+        smile.rotation.z = Math.PI * 1.11;
+        smile.rotation.x = 0.2;
+        headGroup.add(smile);
+
+        // 크고 반짝이는 검은 눈 + 흰자 하이라이트 + 연분홍 볼터치 + 둥근 작은 뿔
+        [-1, 1].forEach((s) => {
+          const eyeGroup = new THREE.Group();
+          eyeGroup.position.set(s * 0.18, 0.07, 0.36);
+          const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), eyeBlack);
+          eyeMesh.scale.set(0.95, 1.12, 0.8);
+          eyeGroup.add(eyeMesh);
+
+          const glintBig = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), eyeWhite);
+          glintBig.position.set(s * 0.022, 0.035, 0.062);
+          const glintSmall = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeWhite);
+          glintSmall.position.set(-s * 0.02, -0.025, 0.064);
+          eyeGroup.add(glintBig, glintSmall);
+          headGroup.add(eyeGroup);
+
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), cheekPink);
+          cheek.scale.set(1.2, 0.72, 0.45);
+          cheek.position.set(s * 0.29, -0.07, 0.28);
+          headGroup.add(cheek);
+
+          // 둥근 작은 뿔 (아이보리/노랑)
+          const hornBase = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.072, 0.14, 12), hornIvory);
+          hornBase.position.set(s * 0.19, 0.38, -0.03);
+          hornBase.rotation.z = -s * 0.28;
+          hornBase.rotation.x = -0.12;
+          const hornTip = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), hornIvory);
+          hornTip.position.set(s * 0.21, 0.44, -0.04);
+          headGroup.add(hornBase, hornTip);
+        });
+
+        // 머리 뒤 둥근 볏
         for (let i = 0; i < 3; i += 1) {
-          const crest = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), darkGreen);
-          crest.position.set(0, 0.28 - i * 0.18, -0.32 - i * 0.04);
-          crest.rotation.x = -1.1;
+          const crest = new THREE.Mesh(new THREE.SphereGeometry(0.075 - i * 0.008, 10, 10), hornIvory);
+          crest.scale.set(0.75, 1.25, 1.25);
+          crest.position.set(0, 0.31 - i * 0.18, -0.34 - i * 0.05);
           headGroup.add(crest);
         }
 
-        const wingGeo = new THREE.ConeGeometry(0.22, 0.42, 4);
-        const leftWing = new THREE.Mesh(wingGeo, wingGreen);
-        leftWing.position.set(-0.32, 0.98, -0.32);
-        leftWing.rotation.set(-0.4, 0.3, 0.9);
-        const rightWing = new THREE.Mesh(wingGeo, wingGreen);
-        rightWing.position.set(0.32, 0.98, -0.32);
-        rightWing.rotation.set(-0.4, -0.3, -0.9);
+        // 3. 등 양쪽 작고 앙증맞은 날개
+        const makeWing = (s) => {
+          const wGroup = new THREE.Group();
+          wGroup.position.set(s * 0.3, 1.0, -0.34);
+          const membrane = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 5), wingGreen);
+          membrane.scale.set(0.35, 1.0, 1.1);
+          membrane.rotation.set(-0.45, s * 0.35, -s * 0.85);
+          wGroup.add(membrane);
+          return wGroup;
+        };
+        const leftWing = makeWing(-1);
+        const rightWing = makeWing(1);
         bodyGroup.add(leftWing, rightWing);
 
+        // 4. 둥근 팔
         const makeArm = (s) => {
           const pivot = new THREE.Group();
-          pivot.position.set(s * 0.46, 0.96, 0.05);
-          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), mainGreen);
-          arm.position.set(s * 0.04, -0.14, 0.04);
-          arm.rotation.z = s * 0.32;
-          pivot.add(arm);
+          pivot.position.set(s * 0.48, 0.96, 0.05);
+          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.22, 8, 12), mainGreen);
+          arm.position.set(s * 0.04, -0.14, 0.05);
+          arm.rotation.z = s * 0.34;
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), lightGreen);
+          paw.position.set(s * 0.09, -0.26, 0.08);
+          pivot.add(arm, paw);
           return pivot;
         };
         const leftArm = makeArm(-1);
         const rightArm = makeArm(1);
         bodyGroup.add(leftArm, rightArm);
 
+        // 5. 통통한 다리 + 흰색/크림색 발톱 포인트
         const makeLeg = (s) => {
           const pivot = new THREE.Group();
-          pivot.position.set(s * 0.21, 0.34, 0);
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.32, 12), mainGreen);
+          pivot.position.set(s * 0.22, 0.34, 0);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.155, 0.32, 14), mainGreen);
           leg.position.y = -0.14;
-          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), darkGreen);
-          foot.scale.set(1, 0.6, 1.35);
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), darkGreen);
+          foot.scale.set(1, 0.6, 1.38);
           foot.position.set(0, -0.28, 0.06);
           pivot.add(leg, foot);
+
+          // 크림색 발톱 3개 포인트
+          [-0.06, 0, 0.06].forEach((tx) => {
+            const claw = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), bellyCream);
+            claw.scale.set(0.85, 0.7, 1.25);
+            claw.position.set(tx, -0.32, 0.26);
+            pivot.add(claw);
+          });
           return pivot;
         };
         const leftLeg = makeLeg(-1);
         const rightLeg = makeLeg(1);
         bodyGroup.add(leftLeg, rightLeg);
 
+        // 6. 뒤로 부드럽게 뻗은 통통한 꼬리 + 볏
         const tailGroup = new THREE.Group();
-        tailGroup.position.set(0, 0.52, -0.38);
-        const tailBase = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 12), mainGreen);
-        tailBase.rotation.x = -Math.PI / 2 + 0.35;
-        tailBase.position.set(0, 0.06, -0.24);
-        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), hornGold);
-        tailTip.position.set(0, 0.18, -0.52);
+        tailGroup.position.set(0, 0.5, -0.4);
+        const tailBase = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.68, 14), mainGreen);
+        tailBase.rotation.x = -Math.PI / 2 + 0.32;
+        tailBase.position.set(0, 0.05, -0.26);
+        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), hornIvory);
+        tailTip.position.set(0, 0.17, -0.58);
         tailGroup.add(tailBase, tailTip);
         bodyGroup.add(tailGroup);
 
@@ -1846,10 +2013,14 @@
       let renderer = null;
       const threeCamera = new THREE.PerspectiveCamera();
       const threeScene = new THREE.Scene();
-      threeScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      threeScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      threeScene.add(new THREE.HemisphereLight(0xfef9c3, 0x1e293b, 0.55));
       const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
       dirLight.position.set(25, 60, 35);
       threeScene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
+      rimLight.position.set(-30, 35, -25);
+      threeScene.add(rimLight);
 
       const rig = createJeonryongiRig();
       rig.root.scale.set(3, 3, 3); // 전룡이 캐릭터 크기 3배 확대
@@ -1864,7 +2035,16 @@
       const memoGroup = new THREE.Group();
       const mainRoadGroup = new THREE.Group();
       const customFireGroup = new THREE.Group();
-      threeScene.add(step1Group, step2Group, step3Group, memoGroup, mainRoadGroup, customFireGroup);
+      const route3dGroup = new THREE.Group();
+      threeScene.add(
+        step1Group,
+        step2Group,
+        step3Group,
+        memoGroup,
+        mainRoadGroup,
+        customFireGroup,
+        route3dGroup
+      );
 
       // 큰길(대로변) 유도 초록색 3D 화살표
       const mainRoadArrows = [];
@@ -1916,6 +2096,28 @@
               },
             });
           }
+          // 화재 반경 내 3D 건물 붉은색/주황색 강조 레이어
+          const buildingLayerSource = vectorSrcId || (style.sources.openmaptiles ? 'openmaptiles' : null);
+          if (buildingLayerSource && !map.getLayer('fire-buildings-highlight')) {
+            try {
+              map.addLayer({
+                id: 'fire-buildings-highlight',
+                source: buildingLayerSource,
+                'source-layer': 'building',
+                type: 'fill-extrusion',
+                minzoom: 14,
+                filter: ['==', ['get', 'class'], '__none__'],
+                paint: {
+                  'fill-extrusion-color': '#ef4444',
+                  'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
+                  'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+                  'fill-extrusion-opacity': 0.88,
+                },
+              });
+            } catch (_e) {
+              // 스타일에 building source-layer가 없을 경우 무시
+            }
+          }
         }
 
         if (!map.getSource('accessible-routes')) {
@@ -1927,14 +2129,14 @@
             id: 'accessible-routes-casing',
             type: 'line',
             source: 'accessible-routes',
-            paint: { 'line-color': '#16a34a', 'line-width': 9, 'line-opacity': 0.35 },
+            paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.9 },
             layout: { 'line-cap': 'round', 'line-join': 'round' },
           });
           map.addLayer({
             id: 'accessible-routes-line',
             type: 'line',
             source: 'accessible-routes',
-            paint: { 'line-color': '#0ea5e9', 'line-width': 4.5, 'line-opacity': 0.95 },
+            paint: { 'line-color': '#1e3a8a', 'line-width': 7, 'line-opacity': 0.98 },
             layout: { 'line-cap': 'round', 'line-join': 'round' },
           });
         }
@@ -1950,10 +2152,11 @@
             source: 'blocked-routes',
             paint: {
               'line-color': '#ef4444',
-              'line-width': 5,
-              'line-dasharray': [2, 1.5],
-              'line-opacity': 0.95,
+              'line-width': 7,
+              'line-dasharray': [2, 1.4],
+              'line-opacity': 0.98,
             },
+            layout: { 'line-cap': 'butt', 'line-join': 'round' },
           });
         }
 
@@ -1968,9 +2171,9 @@
             source: 'detour-routes',
             paint: {
               'line-color': '#f97316',
-              'line-width': 5,
-              'line-dasharray': [2.2, 1.4],
-              'line-opacity': 0.96,
+              'line-width': 7,
+              'line-dasharray': [2.2, 1.3],
+              'line-opacity': 0.98,
             },
             layout: { 'line-cap': 'round', 'line-join': 'round' },
           });
@@ -1987,13 +2190,33 @@
             source: 'main-road-guide',
             paint: {
               'line-color': '#10b981',
-              'line-width': 4.5,
+              'line-width': 5.5,
               'line-dasharray': [1.5, 1.2],
-              'line-opacity': 0.95,
+              'line-opacity': 0.98,
             },
             layout: { 'line-cap': 'round', 'line-join': 'round' },
           });
         }
+      }
+
+      function bringRouteLayersToTop() {
+        if (!map.isStyleLoaded()) return;
+        [
+          'accessible-routes-casing',
+          'accessible-routes-line',
+          'blocked-routes-line',
+          'detour-routes-line',
+          'main-road-guide-line',
+          'jeonryongi-3d-layer',
+        ].forEach((id) => {
+          if (map.getLayer(id)) {
+            try {
+              map.moveLayer(id);
+            } catch (_e) {
+              // ignore
+            }
+          }
+        });
       }
 
       const customLayer = {
@@ -2157,6 +2380,52 @@
         rebuildScenarioScene();
       }
 
+      function buildCirclePolygonGeoJson(lng, lat, radiusMeters) {
+        const coords = [];
+        for (let i = 0; i <= 24; i += 1) {
+          const ang = (i / 24) * Math.PI * 2;
+          const d = metersToLngLatDelta(
+            lat,
+            Math.cos(ang) * radiusMeters,
+            Math.sin(ang) * radiusMeters
+          );
+          coords.push([lng + d.dLng, lat + d.dLat]);
+        }
+        return { type: 'Polygon', coordinates: [coords] };
+      }
+
+      function add3dRouteRibbon(coords, colorHex, isDashed) {
+        if (!coords || coords.length < 2) return;
+        const mkt = MARKETS[state.marketId];
+        const pts = coords.map((c) => {
+          const m = lngLatToLocalMeters(mkt.lng, mkt.lat, c[0], c[1]);
+          return new THREE.Vector3(m.east, 0.9, -m.north);
+        });
+        for (let i = 0; i < pts.length - 1; i += 1) {
+          if (isDashed && i % 2 === 1) continue;
+          const a = pts[i];
+          const b = pts[i + 1];
+          const dist = a.distanceTo(b);
+          if (dist < 0.2) continue;
+          const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+          const angle = Math.atan2(b.x - a.x, b.z - a.z);
+          const segGeo = new THREE.PlaneGeometry(isDashed ? 2.4 : 2.8, dist);
+          segGeo.rotateX(-Math.PI / 2);
+          const segMat = new THREE.MeshBasicMaterial({
+            color: colorHex,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide,
+            depthTest: false,
+          });
+          const segMesh = new THREE.Mesh(segGeo, segMat);
+          segMesh.position.copy(mid);
+          segMesh.rotation.y = angle;
+          segMesh.renderOrder = 999;
+          route3dGroup.add(segMesh);
+        }
+      }
+
       function rebuildScenarioScene() {
         htmlMarkers.forEach((m) => m.remove());
         htmlMarkers = [];
@@ -2164,6 +2433,7 @@
         clearGroup(step2Group);
         clearGroup(memoGroup);
         clearGroup(customFireGroup);
+        clearGroup(route3dGroup);
         step1Meshes = [];
         fireParticles = [];
         rippleMeshes = [];
@@ -2178,7 +2448,7 @@
         // 0-A. 우산119안전센터 마커 (항상 표시)
         const fsEl = document.createElement('div');
         fsEl.className = 'map-badge map-badge--danger';
-        fsEl.textContent = '🚒 ' + USAN_FIRE_STATION.name + ' (동문대로 127)';
+        fsEl.textContent = '🚒 우산119';
         htmlMarkers.push(
           new maplibregl.Marker({ element: fsEl, anchor: 'bottom' })
             .setLngLat([USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat])
@@ -2384,7 +2654,7 @@
 
           const oEl = document.createElement('div');
           oEl.className = 'map-badge map-badge--danger';
-          oEl.textContent = '🔥 ' + activeFireOrigin.name;
+          oEl.textContent = state.customFireZone ? '🔥 지정 화재' : '🔥 A동 12호';
           htmlMarkers.push(
             new maplibregl.Marker({ element: oEl, anchor: 'bottom' })
               .setLngLat([activeFireOrigin.lng, activeFireOrigin.lat])
@@ -2392,28 +2662,56 @@
           );
         }
 
-        // STEP 02 인접 점포 경보등
-        if (state.activeStep === 2) {
-          const zone = fireSpreadZones[state.marketId];
-          zone.adjacentStores.forEach((s) => {
-            const p = lngLatToLocalMeters(mkt.lng, mkt.lat, s.lng, s.lat);
+        // STEP 02 인접 점포 경보등 & 반경 내 3D 건물 강조 (동적 화재 좌표 기준)
+        if (activeFireOrigin && (state.activeStep === 2 || state.customFireZone)) {
+          const offsets = [
+            { label: '북동 경보', east: 24, north: 22 },
+            { label: '북서 경보', east: -24, north: 22 },
+            { label: '남동 경보', east: 24, north: -22 },
+            { label: '남서 경보', east: -24, north: -22 },
+          ];
+          const beaconGroup = state.customFireZone ? customFireGroup : step2Group;
+          offsets.forEach((off) => {
+            const d = metersToLngLatDelta(activeFireOrigin.lat, off.east, off.north);
+            const sLng = activeFireOrigin.lng + d.dLng;
+            const sLat = activeFireOrigin.lat + d.dLat;
+            const p = lngLatToLocalMeters(mkt.lng, mkt.lat, sLng, sLat);
             const beacon = new THREE.Mesh(
-              new THREE.SphereGeometry(0.95, 14, 14),
-              new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9 })
+              new THREE.SphereGeometry(1.1, 14, 14),
+              new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.92 })
             );
-            beacon.position.set(p.east, 4.5, -p.north);
-            step2Group.add(beacon);
+            beacon.position.set(p.east, 5.2, -p.north);
+            beaconGroup.add(beacon);
             beaconMeshes.push(beacon);
 
             const sEl = document.createElement('div');
             sEl.className = 'map-badge map-badge--alarm';
-            sEl.textContent = '🚨 ' + s.name;
+            sEl.textContent = '🚨 ' + off.label;
             htmlMarkers.push(
               new maplibregl.Marker({ element: sEl, anchor: 'bottom' })
-                .setLngLat([s.lng, s.lat])
+                .setLngLat([sLng, sLat])
                 .addTo(map)
             );
           });
+
+          if (map.isStyleLoaded() && map.getLayer('fire-buildings-highlight')) {
+            try {
+              const circleGeo = buildCirclePolygonGeoJson(
+                activeFireOrigin.lng,
+                activeFireOrigin.lat,
+                42
+              );
+              map.setFilter('fire-buildings-highlight', ['within', circleGeo]);
+            } catch (_e) {
+              // ignore
+            }
+          }
+        } else if (map.isStyleLoaded() && map.getLayer('fire-buildings-highlight')) {
+          try {
+            map.setFilter('fire-buildings-highlight', ['==', ['get', 'class'], '__none__']);
+          } catch (_e) {
+            // ignore
+          }
         }
 
       // STEP 03 및 우산119안전센터 소방차 출동 경로 업데이트
@@ -2498,6 +2796,26 @@
                 : [],
             });
           }
+
+          bringRouteLayersToTop();
+        }
+
+        // Three.js 상단 3D 경로 리본 (어떤 3D 건물 각도에서도 선명하게 가시화)
+        if (state.activeStep === 3) {
+          accessibleRoutes
+            .filter((r) => r.marketId === state.marketId)
+            .forEach((r) => add3dRouteRibbon(r.coordinates, 0x10b981, false));
+          blockedRoutes
+            .filter((r) => r.marketId === state.marketId)
+            .forEach((r) => add3dRouteRibbon(r.coordinates, 0xef4444, true));
+        }
+        if (showFireRoute) {
+          if (memoBlocksPrimary) {
+            add3dRouteRibbon(ftRoute.primary.slice(2), 0xef4444, true);
+            add3dRouteRibbon(ftRoute.detour, 0xf97316, false);
+          } else {
+            add3dRouteRibbon(ftRoute.primary, 0x1e3a8a, false);
+          }
         }
 
         if (state.activeStep === 3) {
@@ -2522,7 +2840,7 @@
               const mid = r.coordinates[Math.floor(r.coordinates.length / 2)];
               const el = document.createElement('div');
               el.className = 'map-badge map-badge--danger';
-              el.textContent = '⛔ 진입 불가 (' + r.reason + ')';
+              el.textContent = '⛔ 진입 불가';
               htmlMarkers.push(
                 new maplibregl.Marker({ element: el, anchor: 'center' })
                   .setLngLat(mid)
@@ -2535,7 +2853,7 @@
           const mid = ftRoute.detour[Math.floor(ftRoute.detour.length / 2)];
           const el = document.createElement('div');
           el.className = 'map-badge map-badge--warning';
-          el.textContent = '↪️ 불법주정차·장애물 우회 진입 경로';
+          el.textContent = '↪️ 우회 경로';
           htmlMarkers.push(
             new maplibregl.Marker({ element: el, anchor: 'center' })
               .setLngLat(mid)
@@ -2586,19 +2904,26 @@
             );
           });
         } else if (state.activeStep === 2) {
-          const zone = fireSpreadZones[state.marketId];
+          const activeOrigin = state.customFireZone || fireSpreadZones[state.marketId];
+          const originLabel =
+            (state.customFireZone ? state.customFireZone.name : fireSpreadZones[state.marketId].originName) +
+            ' (' +
+            activeOrigin.lat.toFixed(5) +
+            ', ' +
+            activeOrigin.lng.toFixed(5) +
+            ')';
           const logs = [
             {
-              title: '🚨 인접 점포 경보등 작동 완료',
-              sub: '화원 반경 38m 내 4개 점포 적색 경보등 점멸 연동',
+              title: '🚨 인접 건물·구역 경보등 작동 완료',
+              sub: '화재 좌표 반경 40m 내 4개 구역 적색 경보등 점멸 연동',
             },
             {
-              title: '📞 상인·관계자 문자 및 음성전화 자동 발신 완료',
-              sub: '시장 상인회·점포주·자율소방대 비상 연락망 동시 전파',
+              title: '📞 상인·관계자 문자 및 음성전화 자동 발신 (시연)',
+              sub: '시장 상인회·점포주·자율소방대 비상 연락망 전파 시뮬레이션',
             },
             {
-              title: '📻 시장 전체 방송 안내 송출 중',
-              sub: '아케이드 스피커 대피 유도 음성 방송 송출 중',
+              title: '📻 시장 전체 방송 안내 송출 중 (시연)',
+              sub: '아케이드 스피커 대피 유도 음성 방송 송출 시뮬레이션',
             },
           ];
           dock.innerHTML =
@@ -2607,7 +2932,7 @@
             mkt.shortName +
             ')</div>' +
             '<div class="panel-origin">발화 지점: ' +
-            zone.originName +
+            originLabel +
             '</div>' +
             '<ul id="alert-log-list" class="alert-log-list"></ul></div>';
 
@@ -2672,6 +2997,7 @@
 
         const isSafe = alertObj.status === 'safe';
         modal.innerHTML =
+          '<span class="modal-top-badge">STEP 01 · 마감점검</span>' +
           '<div class="modal-header">' +
           '<h3>📋 마감점검 체크리스트</h3>' +
           '<button type="button" id="close-chk-btn" class="icon-btn">✕</button>' +
@@ -2808,8 +3134,16 @@
       // =========================================================================
       // 9. HUD 버튼 이벤트
       // =========================================================================
+      function updateMemoCountBadge() {
+        const badge = document.getElementById('memo-count-badge');
+        if (badge) badge.textContent = String(safetyMarkers.length);
+      }
+
       function setStep(stepNum) {
         state.activeStep = stepNum;
+        if (stepNum === 2) {
+          state.fireTestActive = true;
+        }
         document
           .querySelectorAll('[data-step]')
           .forEach((b) =>
@@ -2823,8 +3157,29 @@
         btn.addEventListener('click', () => setStep(Number(btn.getAttribute('data-step'))));
       });
 
-      document.getElementById('fire-test-btn').addEventListener('click', () => {
-        state.fireTestActive = true;
+      document.getElementById('planned-market-btn').addEventListener('click', () => {
+        showToast('전남대·목포대 공동 리빙랩 확장 예정 구역입니다.');
+      });
+
+      document.getElementById('tools-drawer-btn').addEventListener('click', (e) => {
+        const drawer = document.getElementById('tools-drawer');
+        const isHidden = drawer.classList.toggle('hidden');
+        e.currentTarget.textContent = isHidden ? '훈련/시연 도구 ▾' : '훈련/시연 도구 ▴';
+      });
+
+      document.getElementById('mode-inspect-btn').addEventListener('click', () => {
+        document.getElementById('mode-inspect-btn').classList.add('is-active');
+        document.getElementById('mode-train-btn').classList.remove('is-active');
+        document.getElementById('tools-drawer').classList.add('hidden');
+        document.getElementById('tools-drawer-btn').textContent = '훈련/시연 도구 ▾';
+        setStep(1);
+      });
+
+      document.getElementById('mode-train-btn').addEventListener('click', () => {
+        document.getElementById('mode-train-btn').classList.add('is-active');
+        document.getElementById('mode-inspect-btn').classList.remove('is-active');
+        document.getElementById('tools-drawer').classList.remove('hidden');
+        document.getElementById('tools-drawer-btn').textContent = '훈련/시연 도구 ▴';
         setStep(2);
       });
 
@@ -2871,7 +3226,7 @@
           '위험도: ' + memo.severity + '</span></div>' +
           '<p class="sensor-summary">🕒 ' + memo.createdAt + '<br/>🧭 ' +
           memo.lat.toFixed(6) + ', ' + memo.lng.toFixed(6) + '</p>' +
-          '<div class="safety-tip-box" style="color:#f8fafc;background:rgba(30,41,59,0.9);border-color:rgba(148,163,184,0.35)">' +
+          '<div class="safety-tip-box" style="color:#0f172a;background:#f8fafc;border-color:rgba(15,23,42,0.14)">' +
           (memo.memo || '(상세 메모 없음)').replace(/</g, '&lt;') +
           '</div>' +
           '<button type="button" id="delete-memo-btn" class="danger-btn">🗑️ 이 마커 삭제</button>';
@@ -2884,6 +3239,7 @@
           modal.classList.add('hidden');
           rebuildScenarioScene();
           renderMemoTable();
+          updateMemoCountBadge();
           showToast('소방안전 메모 마커가 삭제되었습니다.');
         };
       }
@@ -2928,6 +3284,7 @@
             saveMemos(safetyMarkers);
             rebuildScenarioScene();
             renderMemoTable();
+            updateMemoCountBadge();
             showToast('신고 내역이 삭제되었습니다.');
           });
         });
@@ -2986,6 +3343,7 @@
         document.getElementById('memo-modal').classList.add('hidden');
         rebuildScenarioScene();
         renderMemoTable();
+        updateMemoCountBadge();
         showToast('소방안전 메모가 저장되었습니다. (총 ' + safetyMarkers.length + '건)');
       });
 
@@ -3124,6 +3482,7 @@
 
       async function clearFireZone() {
         state.customFireZone = null;
+        state.fireTestActive = false;
         document.getElementById('fire-zone-badge').style.display = 'none';
         document.getElementById('fire-clear-btn').style.display = 'none';
         const startPt = [USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat];
@@ -3413,6 +3772,7 @@
         }
       }
 
+      updateMemoCountBadge();
       renderScenarioDock();
       initRealLocationsAndRoutes();
       requestAnimationFrame(tick);

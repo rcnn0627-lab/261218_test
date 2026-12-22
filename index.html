@@ -619,6 +619,55 @@
         display: none;
       }
 
+      .modal-card--wide {
+        width: min(95vw, 760px);
+      }
+
+      .memo-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        margin-top: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+      }
+
+      .memo-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+        text-align: left;
+      }
+
+      .memo-table th,
+      .memo-table td {
+        padding: 8px 9px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        vertical-align: middle;
+      }
+
+      .memo-table th {
+        background: rgba(30, 41, 59, 0.95);
+        color: #94a3b8;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .memo-table td {
+        color: #f1f5f9;
+      }
+
+      .table-del-btn {
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(248, 113, 113, 0.5);
+        background: rgba(220, 38, 38, 0.25);
+        color: #fecaca;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
       .modal-header {
         display: flex;
         align-items: center;
@@ -960,16 +1009,9 @@
             </div>
 
             <div class="market-switcher">
-              <button
-                type="button"
-                class="market-btn is-active"
-                data-market="malbau"
-              >
-                📍 광주 말바우시장
-              </button>
-              <button type="button" class="market-btn" data-market="dongbu">
-                📍 목포 동부시장
-              </button>
+              <span class="market-btn is-active" style="cursor: default">
+                📍 광주 말바우시장 (북구 우산동 190-1)
+              </span>
             </div>
 
             <div class="gps-row">
@@ -1041,18 +1083,58 @@
           </button>
           <button
             type="button"
-            id="evac-toggle-btn"
+            id="table-toggle-btn"
             class="action-btn action-btn--toggle"
           >
-            🚪 대피 경로 보기
+            📋 신고 목록 표로 보기
           </button>
           <button
             type="button"
-            id="firetruck-toggle-btn"
+            id="fire-pick-btn"
             class="action-btn action-btn--toggle"
           >
-            🚒 소방차 진입 경로
+            🔥 화재 구역 지정
           </button>
+          <button
+            type="button"
+            id="fire-here-btn"
+            class="action-btn action-btn--toggle"
+          >
+            📍 현재 전룡이 위치에 화재 발생
+          </button>
+          <button
+            type="button"
+            id="fire-clear-btn"
+            class="action-btn action-btn--toggle"
+            style="display: none"
+          >
+            🧹 화재 해제/초기화
+          </button>
+          <div
+            id="fire-zone-badge"
+            class="detour-pill"
+            style="display: none; margin-top: 0; border-color: #f87171; background: rgba(185, 28, 28, 0.88); color: #fee2e2"
+          ></div>
+          <button
+            type="button"
+            id="firetruck-sim-btn"
+            class="action-btn action-btn--toggle"
+          >
+            🚒 소방차 출동 시뮬레이션
+          </button>
+          <button
+            type="button"
+            id="firetruck-return-btn"
+            class="action-btn action-btn--fire"
+            style="display: none"
+          >
+            ↩️ 소방서로 복귀
+          </button>
+          <div
+            id="firetruck-status-badge"
+            class="detour-pill"
+            style="display: none; margin-top: 0"
+          ></div>
         </div>
       </header>
 
@@ -1117,11 +1199,19 @@
       <!-- 등록된 메모 상세 확인 / 삭제 모달 -->
       <div id="memo-detail-modal" class="modal-card hidden" role="dialog"></div>
 
-      <!-- 모바일/터치 가상 조이스틱 & 점프 -->
+      <!-- 신고 목록 인앱(In-App) 표 보기 모달 -->
+      <div id="memo-table-modal" class="modal-card modal-card--wide hidden" role="dialog">
+        <div class="modal-header">
+          <h3>📋 신고 및 소방안전 메모 목록</h3>
+          <button type="button" id="close-table-btn" class="icon-btn">✕</button>
+        </div>
+        <div id="memo-table-body"></div>
+      </div>
+
+      <!-- 모바일/터치 가상 조이스틱 -->
       <div id="joystick-base" class="joystick-base" aria-label="이동 조이스틱">
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
-      <button type="button" id="jump-btn" class="jump-btn">점프</button>
 
       <!-- 하단 목표 배지 & 조작 안내 -->
       <footer class="bottom-badges">
@@ -1129,7 +1219,7 @@
           목표: 연쇄 화재 확산 및 초기 대응 지연 위험 감소
         </div>
         <div class="controls-hint">
-          PC: WASD/방향키 이동 · Space 점프 · 드래그 회전 · 휠 줌
+          PC: WASD/방향키 이동 · 드래그 회전 · 휠 줌
         </div>
       </footer>
     </div>
@@ -1193,16 +1283,16 @@
           shortName: '말바우시장',
           lat: 35.1748,
           lng: 126.9212,
+          address: '광주광역시 북구 우산동 190-1',
           initialBearing: 20,
         },
-        dongbu: {
-          id: 'dongbu',
-          name: '목포 동부시장',
-          shortName: '동부시장',
-          lat: 34.803,
-          lng: 126.4046,
-          initialBearing: -15,
-        },
+      };
+
+      const USAN_FIRE_STATION = {
+        name: '우산119안전센터',
+        address: '광주광역시 북구 동문대로 127',
+        lat: 35.1774,
+        lng: 126.9248,
       };
 
       // Phase 2 + 소방안전 메모 (localStorage 자동 저장)
@@ -1233,36 +1323,22 @@
 
       let safetyMarkers = loadMemos();
 
-      // 소방차 진입 기본 경로 및 불법 주정차/적치물 발생 시 우회 경로
+      // 우산119안전센터 -> 말바우시장 소방차 출동 기본 경로 및 불법 주정차/적치물 우회 경로
       const fireTruckRoutes = {
         malbau: {
           primary: [
-            [126.92035, 35.17445],
-            [126.92092, 35.17468],
-            [126.92120, 35.17482],
+            [126.9248, 35.1774],
+            [126.9234, 35.1763],
+            [126.9221, 35.1754],
+            [126.9212, 35.17482],
             [126.92145, 35.17502],
           ],
           detour: [
-            [126.92035, 35.17445],
-            [126.92075, 35.17496],
-            [126.92112, 35.17535],
+            [126.9248, 35.1774],
+            [126.9234, 35.1763],
+            [126.92178, 35.17528],
             [126.92158, 35.17515],
             [126.92145, 35.17502],
-          ],
-        },
-        dongbu: {
-          primary: [
-            [126.40385, 34.80275],
-            [126.40432, 34.80286],
-            [126.40460, 34.80305],
-            [126.40485, 34.80322],
-          ],
-          detour: [
-            [126.40385, 34.80275],
-            [126.40415, 34.80318],
-            [126.40455, 34.80355],
-            [126.40496, 34.80336],
-            [126.40485, 34.80322],
           ],
         },
       };
@@ -1306,44 +1382,6 @@
             { id: 'c3', label: '통로 내 적치물·좌판 황색선 안쪽 이동 완료' },
           ],
         },
-        {
-          id: 'prev-dongbu-1',
-          marketId: 'dongbu',
-          kind: 'electric_heat_smoke',
-          title: '튀김·조리 구역 열·연기 감지',
-          locationName: '목포 동부시장 먹거리 골목 7호',
-          lng: 126.40485,
-          lat: 34.80322,
-          radiusMeters: 9,
-          status: 'danger',
-          sensorSummary: '후드 온도 상승 및 미세 연기 농도 주의 단계',
-          safetyTip:
-            '조리 후 후드·덕트 기름때를 주기적으로 청소하고 K급 소화기를 손 닿는 곳에 비치하세요.',
-          checklist: [
-            { id: 'c1', label: '전열기구 및 튀김기 전원 완전 차단' },
-            { id: 'c2', label: '도시가스·LPG 밸브 잠금 확인' },
-            { id: 'c3', label: '비상구 및 통로 적치물 제거 확인' },
-          ],
-        },
-        {
-          id: 'prev-dongbu-2',
-          marketId: 'dongbu',
-          kind: 'cctv_obstacle',
-          title: 'CCTV 소방통로 장애물 감지',
-          locationName: '목포 동부시장 동측 아케이드 교차로',
-          lng: 126.40432,
-          lat: 34.80286,
-          radiusMeters: 11,
-          status: 'warning',
-          sensorSummary: 'AI CCTV: 이동식 매대 및 적치 물품 통로 점유',
-          safetyTip:
-            '아케이드 내 가판대는 황색 안전선 밖으로 돌출되지 않도록 마감 시 반드시 안쪽으로 정리하세요.',
-          checklist: [
-            { id: 'c1', label: '야간 조명 외 전열기구 차단 확인' },
-            { id: 'c2', label: '가스밸브 잠금 여부 확인' },
-            { id: 'c3', label: '소방통로 적치물 완전 철거 확인' },
-          ],
-        },
       ];
 
       const fireSpreadZones = {
@@ -1359,32 +1397,97 @@
             { name: '모서리 약국·잡화', lng: 126.92158, lat: 35.17515 },
           ],
         },
-        dongbu: {
-          originName: '목포 동부시장 먹거리 7호 (화재 테스트 지점)',
-          lng: 126.40485,
-          lat: 34.80322,
-          spreadRadiusMeters: 38,
-          adjacentStores: [
-            { name: '인접 6호 점포', lng: 126.40468, lat: 34.8033 },
-            { name: '인접 8호 점포', lng: 126.40502, lat: 34.80312 },
-            { name: '맞은편 수산 2호', lng: 126.40472, lat: 34.80302 },
-            { name: '아케이드 코너 점포', lng: 126.40496, lat: 34.80336 },
-          ],
-        },
       };
 
       const fireFacilities = [
         { marketId: 'malbau', type: 'extinguisher', name: '공용 소화기 함 #1', lng: 126.92118, lat: 35.17488 },
         { marketId: 'malbau', type: 'extinguisher', name: '공용 소화기 함 #2', lng: 126.92155, lat: 35.17475 },
         { marketId: 'malbau', type: 'hydrant', name: '지상식 소화전 (서측)', lng: 126.92075, lat: 35.17496 },
-        { marketId: 'malbau', type: 'exit', name: '남측 주출입구 (안전대피소)', lng: 126.92105, lat: 35.17435 },
-        { marketId: 'malbau', type: 'exit', name: '북동측 비상구', lng: 126.92178, lat: 35.17528 },
-        { marketId: 'dongbu', type: 'extinguisher', name: '공용 소화기 함 #1', lng: 126.40458, lat: 34.80308 },
-        { marketId: 'dongbu', type: 'extinguisher', name: '공용 소화기 함 #2', lng: 126.40495, lat: 34.80292 },
-        { marketId: 'dongbu', type: 'hydrant', name: '지상식 소화전 (정문)', lng: 126.40415, lat: 34.80318 },
-        { marketId: 'dongbu', type: 'exit', name: '서측 공영주차장 대피로', lng: 126.40422, lat: 34.80258 },
-        { marketId: 'dongbu', type: 'exit', name: '동측 비상구', lng: 126.40518, lat: 34.80345 },
       ];
+
+      // 시장 내부에서 바깥 큰길(대로변)로 나가는 초록색 유도선 목표 좌표
+      const MAIN_ROAD_POINTS = [
+        { lng: 126.92025, lat: 35.17440 },
+        { lng: 126.92270, lat: 35.17585 },
+      ];
+
+      // Nominatim 지오코딩 + OSRM 실제 도로 경로 비동기 조회 (실패 시 백업 좌표 사용)
+      async function geocodeAddress(query) {
+        try {
+          const res = await fetch(
+            'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' +
+              encodeURIComponent(query),
+            { headers: { 'Accept-Language': 'ko' } }
+          );
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+          }
+        } catch (_e) {
+          // 네트워크/CORS 제한 시 백업 좌표 사용
+        }
+        return null;
+      }
+
+      async function fetchOsrmRoute(waypoints) {
+        try {
+          const coordStr = waypoints.map((p) => p[0] + ',' + p[1]).join(';');
+          const url =
+            'https://router.project-osrm.org/route/v1/driving/' +
+            coordStr +
+            '?overview=full&geometries=geojson';
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (
+            data &&
+            data.code === 'Ok' &&
+            data.routes &&
+            data.routes[0] &&
+            data.routes[0].geometry &&
+            Array.isArray(data.routes[0].geometry.coordinates)
+          ) {
+            return data.routes[0].geometry.coordinates;
+          }
+        } catch (_e) {
+          // 오프라인 등 실패 시 기본 경로 유지
+        }
+        return null;
+      }
+
+      async function initRealLocationsAndRoutes() {
+        const [stationGeo, marketGeo] = await Promise.all([
+          geocodeAddress('광주광역시 북구 동문대로 127'),
+          geocodeAddress('광주광역시 북구 우산동 190-1'),
+        ]);
+
+        if (stationGeo) {
+          USAN_FIRE_STATION.lat = stationGeo.lat;
+          USAN_FIRE_STATION.lng = stationGeo.lng;
+        }
+        if (marketGeo) {
+          MARKETS.malbau.lat = marketGeo.lat;
+          MARKETS.malbau.lng = marketGeo.lng;
+        }
+
+        const startPt = [USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat];
+        const endPt = [fireSpreadZones.malbau.lng, fireSpreadZones.malbau.lat];
+        const detourVia = [126.92075, 35.17555];
+
+        const [primaryCoords, detourCoords] = await Promise.all([
+          fetchOsrmRoute([startPt, endPt]),
+          fetchOsrmRoute([startPt, detourVia, endPt]),
+        ]);
+
+        if (primaryCoords && primaryCoords.length >= 2) {
+          fireTruckRoutes.malbau.primary = primaryCoords;
+        }
+        if (detourCoords && detourCoords.length >= 2) {
+          fireTruckRoutes.malbau.detour = detourCoords;
+        }
+        rebuildScenarioScene();
+      }
 
       const accessibleRoutes = [
         {
@@ -1394,15 +1497,6 @@
             [126.92035, 35.17445],
             [126.92075, 35.17496],
             [126.92112, 35.17535],
-          ],
-        },
-        {
-          marketId: 'dongbu',
-          name: '정문 6m 소방차 주진입로',
-          coordinates: [
-            [126.40385, 34.80275],
-            [126.40415, 34.80318],
-            [126.40455, 34.80355],
           ],
         },
       ];
@@ -1415,15 +1509,6 @@
             [126.92092, 35.17468],
             [126.9212, 35.17482],
             [126.92145, 35.17502],
-          ],
-        },
-        {
-          marketId: 'dongbu',
-          reason: '이동식 매대 장애',
-          coordinates: [
-            [126.40432, 34.80286],
-            [126.4046, 34.80305],
-            [126.40485, 34.80322],
           ],
         },
       ];
@@ -1611,31 +1696,83 @@
         };
       }
 
-      function animateJeonryongi(rig, isMoving, isJumping, jumpHeight, time) {
-        const sScale = Math.max(0.45, 1 - jumpHeight * 0.22);
-        rig.shadowMesh.scale.set(sScale, sScale, 1);
-        rig.shadowMesh.material.opacity = Math.max(0.12, 0.36 - jumpHeight * 0.08);
+      function createFireTruckRig() {
+        const root = new THREE.Group();
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+        const darkRedMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.3 });
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.5 });
 
+        // 본체 (뒤쪽 장비함)
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 3.6), redMat);
+        body.position.set(0, 1.05, -0.6);
+        root.add(body);
+
+        // 운전석 캡 (앞쪽 +Z)
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.35, 1.45), darkRedMat);
+        cab.position.set(0, 0.98, 1.9);
+        root.add(cab);
+
+        // 앞유리
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 0.12), glassMat);
+        windshield.position.set(0, 1.22, 2.6);
+        root.add(windshield);
+
+        // 바퀴 4개
+        const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16);
+        wheelGeo.rotateZ(Math.PI / 2);
+        [
+          [-1.02, 0.42, 1.75],
+          [1.02, 0.42, 1.75],
+          [-1.02, 0.42, -1.55],
+          [1.02, 0.42, -1.55],
+        ].forEach(([wx, wy, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat);
+          w.position.set(wx, wy, wz);
+          root.add(w);
+        });
+
+        // 상단 사다리
+        const ladderRailL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 3.2), silverMat);
+        ladderRailL.position.set(-0.35, 1.9, -0.55);
+        const ladderRailR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 3.2), silverMat);
+        ladderRailR.position.set(0.35, 1.9, -0.55);
+        root.add(ladderRailL, ladderRailR);
+        for (let r = 0; r < 7; r += 1) {
+          const rung = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), silverMat);
+          rung.position.set(0, 1.9, -1.9 + r * 0.45);
+          root.add(rung);
+        }
+
+        // 경광등 (빨강/파랑 점멸)
+        const leftLight = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.22, 0.28),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        leftLight.position.set(-0.45, 1.76, 1.95);
+        const rightLight = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.22, 0.28),
+          new THREE.MeshBasicMaterial({ color: 0x3b82f6 })
+        );
+        rightLight.position.set(0.45, 1.76, 1.95);
+        root.add(leftLight, rightLight);
+
+        root.scale.set(2.2, 2.2, 2.2);
+        return { root, leftLight, rightLight };
+      }
+
+      function animateJeonryongi(rig, isMoving, time) {
         // 발밑 위치 펄스 링 애니메이션
         const pCycle = (time * 0.9) % 1;
         const pScale = 1 + pCycle * 1.15;
         rig.pulseRing.scale.set(pScale, pScale, 1);
         rig.pulseRing.material.opacity = (1 - pCycle) * 0.7;
 
-        if (isJumping) {
-          rig.bodyGroup.position.y = jumpHeight;
-          rig.bodyGroup.rotation.z = 0;
-          rig.leftArm.rotation.x = -1.1;
-          rig.rightArm.rotation.x = -1.1;
-          rig.leftLeg.rotation.x = 0.45;
-          rig.rightLeg.rotation.x = -0.35;
-          rig.leftWing.rotation.z = 0.55 + Math.sin(time * 18) * 0.25;
-          rig.rightWing.rotation.z = -0.55 - Math.sin(time * 18) * 0.25;
-          return;
-        }
+        const baseFootY = 0.036;
         if (isMoving) {
           const swing = Math.sin(time * 11);
-          rig.bodyGroup.position.y = Math.abs(Math.cos(time * 11)) * 0.08;
+          rig.bodyGroup.position.y = baseFootY + Math.abs(Math.cos(time * 11)) * 0.08;
           rig.bodyGroup.rotation.z = swing * 0.06;
           rig.headGroup.rotation.y = swing * 0.08;
           rig.leftArm.rotation.x = swing * 0.7;
@@ -1647,7 +1784,7 @@
           rig.rightWing.rotation.z = -0.85 - Math.sin(time * 14) * 0.18;
         } else {
           const breath = Math.sin(time * 2.6);
-          rig.bodyGroup.position.y = breath * 0.03;
+          rig.bodyGroup.position.y = baseFootY + breath * 0.03;
           rig.bodyGroup.rotation.z = 0;
           rig.headGroup.rotation.y = Math.sin(time * 1.1) * 0.08;
           rig.leftArm.rotation.x = breath * 0.08;
@@ -1667,12 +1804,14 @@
         marketId: 'malbau',
         activeStep: 1,
         fireTestActive: false,
-        showEvacRoute: false,
         showFireTruckRoute: false,
+        fireTruckSimActive: false,
+        fireTruckStatus: 'idle',
+        fireTruckProgress: 0,
+        customFireZone: null,
+        isPickingFireZone: false,
         isPickingMap: false,
         pickedCoords: null,
-        evacDistanceMeters: 0,
-        evacExitName: '',
         detourActive: false,
         charGps: { lng: MARKETS.malbau.lng, lat: MARKETS.malbau.lat },
         selectedAlertId: null,
@@ -1683,29 +1822,25 @@
         east: 0,
         north: 0,
         headingRad: Math.PI,
-        jumpHeight: 0,
-        jumpVelocity: 0,
-        isJumping: false,
         isMoving: false,
         lastApproachedId: '',
       };
 
       const keyState = {};
       const joyState = { x: 0, y: 0 };
-      let mobileJump = false;
 
       const map = new maplibregl.Map({
         container: 'map',
         style: getMapStyle(),
         center: [MARKETS.malbau.lng, MARKETS.malbau.lat],
-        zoom: 18.6,
-        pitch: 58,
+        zoom: 17.8,
+        pitch: 56,
         bearing: MARKETS.malbau.initialBearing,
         dragPan: false,
         antialias: true,
         maxPitch: 75,
-        minZoom: 16,
-        maxZoom: 21,
+        minZoom: 15,
+        maxZoom: 20.5,
       });
 
       let renderer = null;
@@ -1717,27 +1852,34 @@
       threeScene.add(dirLight);
 
       const rig = createJeonryongiRig();
+      rig.root.scale.set(3, 3, 3); // 전룡이 캐릭터 크기 3배 확대
       threeScene.add(rig.root);
+
+      const fireTruckRig = createFireTruckRig();
+      threeScene.add(fireTruckRig.root);
 
       const step1Group = new THREE.Group();
       const step2Group = new THREE.Group();
       const step3Group = new THREE.Group();
       const memoGroup = new THREE.Group();
-      threeScene.add(step1Group, step2Group, step3Group, memoGroup);
+      const mainRoadGroup = new THREE.Group();
+      const customFireGroup = new THREE.Group();
+      threeScene.add(step1Group, step2Group, step3Group, memoGroup, mainRoadGroup, customFireGroup);
 
-      const evacArrows = [];
-      const arrowGeo = new THREE.ConeGeometry(0.42, 0.95, 3);
-      arrowGeo.rotateX(Math.PI / 2);
-      const arrowMat = new THREE.MeshStandardMaterial({
+      // 큰길(대로변) 유도 초록색 3D 화살표
+      const mainRoadArrows = [];
+      const mrArrowGeo = new THREE.ConeGeometry(0.5, 1.1, 3);
+      mrArrowGeo.rotateX(Math.PI / 2);
+      const mrArrowMat = new THREE.MeshStandardMaterial({
         color: 0x10b981,
         emissive: 0x059669,
-        emissiveIntensity: 0.6,
+        emissiveIntensity: 0.65,
       });
       for (let i = 0; i < 6; i += 1) {
-        const a = new THREE.Mesh(arrowGeo, arrowMat);
-        a.position.y = 0.25;
-        step3Group.add(a);
-        evacArrows.push(a);
+        const arr = new THREE.Mesh(mrArrowGeo, mrArrowMat);
+        arr.position.y = 0.25;
+        mainRoadGroup.add(arr);
+        mainRoadArrows.push(arr);
       }
 
       let step1Meshes = [];
@@ -1748,6 +1890,33 @@
 
       function ensureMapLayers() {
         if (!map.isStyleLoaded()) return;
+
+        // 3D 건물 입체 표시(fill-extrusion) 활성화 보장
+        const style = map.getStyle();
+        const styleLayers = (style && style.layers) || [];
+        const has3dBuilding = styleLayers.some(
+          (l) => l.type === 'fill-extrusion' && l.id.toLowerCase().includes('building')
+        );
+        if (!has3dBuilding && style && style.sources) {
+          const vectorSrcId = Object.keys(style.sources).find(
+            (k) => style.sources[k].type === 'vector'
+          );
+          if (vectorSrcId && !map.getLayer('malbau-3d-buildings')) {
+            map.addLayer({
+              id: 'malbau-3d-buildings',
+              source: vectorSrcId,
+              'source-layer': 'building',
+              type: 'fill-extrusion',
+              minzoom: 14,
+              paint: {
+                'fill-extrusion-color': '#cbd5e1',
+                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
+                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+                'fill-extrusion-opacity': 0.82,
+              },
+            });
+          }
+        }
 
         if (!map.getSource('accessible-routes')) {
           map.addSource('accessible-routes', {
@@ -1807,18 +1976,18 @@
           });
         }
 
-        if (!map.getSource('evacuation-guide')) {
-          map.addSource('evacuation-guide', {
+        if (!map.getSource('main-road-guide')) {
+          map.addSource('main-road-guide', {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
           });
           map.addLayer({
-            id: 'evacuation-guide-line',
+            id: 'main-road-guide-line',
             type: 'line',
-            source: 'evacuation-guide',
+            source: 'main-road-guide',
             paint: {
               'line-color': '#10b981',
-              'line-width': 4,
+              'line-width': 4.5,
               'line-dasharray': [1.5, 1.2],
               'line-opacity': 0.95,
             },
@@ -1875,12 +2044,126 @@
         while (g.children.length > 0) g.remove(g.children[0]);
       }
 
+      function pointToSegmentDistMeters(pLng, pLat, aLng, aLat, bLng, bLat) {
+        const mkt = MARKETS[state.marketId];
+        const p = lngLatToLocalMeters(mkt.lng, mkt.lat, pLng, pLat);
+        const a = lngLatToLocalMeters(mkt.lng, mkt.lat, aLng, aLat);
+        const b = lngLatToLocalMeters(mkt.lng, mkt.lat, bLng, bLat);
+        const dx = b.east - a.east;
+        const dy = b.north - a.north;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6) return Math.hypot(p.east - a.east, p.north - a.north);
+        const t = Math.max(0, Math.min(1, ((p.east - a.east) * dx + (p.north - a.north) * dy) / lenSq));
+        return Math.hypot(p.east - (a.east + t * dx), p.north - (a.north + t * dy));
+      }
+
+      function routeHitsObstacles(routeCoords, obstacles, radiusM) {
+        for (let i = 0; i < routeCoords.length - 1; i += 1) {
+          const [aLng, aLat] = routeCoords[i];
+          const [bLng, bLat] = routeCoords[i + 1];
+          for (let j = 0; j < obstacles.length; j += 1) {
+            const obs = obstacles[j];
+            if (pointToSegmentDistMeters(obs.lng, obs.lat, aLng, aLat, bLng, bLat) <= radiusM) {
+              return { segIdx: i, obs };
+            }
+          }
+        }
+        return null;
+      }
+
+      function applyLocalAvoidanceCurve(routeCoords, obstacles, radiusM) {
+        const safeCoords = [routeCoords[0]];
+        const mkt = MARKETS[state.marketId];
+        for (let i = 0; i < routeCoords.length - 1; i += 1) {
+          const a = routeCoords[i];
+          const b = routeCoords[i + 1];
+          let blockedObs = null;
+          for (let j = 0; j < obstacles.length; j += 1) {
+            if (pointToSegmentDistMeters(obstacles[j].lng, obstacles[j].lat, a[0], a[1], b[0], b[1]) <= radiusM) {
+              blockedObs = obstacles[j];
+              break;
+            }
+          }
+          if (blockedObs) {
+            const aM = lngLatToLocalMeters(mkt.lng, mkt.lat, a[0], a[1]);
+            const bM = lngLatToLocalMeters(mkt.lng, mkt.lat, b[0], b[1]);
+            const oM = lngLatToLocalMeters(mkt.lng, mkt.lat, blockedObs.lng, blockedObs.lat);
+            const dx = bM.east - aM.east;
+            const dy = bM.north - aM.north;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            const perpE = -dy / len;
+            const perpN = dx / len;
+            const offset = 38;
+            const cand1 = { east: oM.east + perpE * offset, north: oM.north + perpN * offset };
+            const cand2 = { east: oM.east - perpE * offset, north: oM.north - perpN * offset };
+            const d1 = Math.hypot(cand1.east - oM.east, cand1.north - oM.north);
+            const d2 = Math.hypot(cand2.east - oM.east, cand2.north - oM.north);
+            const chosen = d1 >= d2 ? cand1 : cand2;
+            const delta = metersToLngLatDelta(mkt.lat, chosen.east, chosen.north);
+            safeCoords.push([mkt.lng + delta.dLng, mkt.lat + delta.dLat]);
+          }
+          safeCoords.push(b);
+        }
+        return safeCoords;
+      }
+
+      let lastDetourKey = '';
+      async function refreshDynamicDetour(obstacles, primaryCoords) {
+        const key = obstacles.map((o) => o.id).join('|');
+        if (!key || key === lastDetourKey) return;
+        lastDetourKey = key;
+
+        const hit = routeHitsObstacles(primaryCoords, obstacles, 20);
+        if (!hit) return;
+
+        const mkt = MARKETS[state.marketId];
+        const a = primaryCoords[hit.segIdx];
+        const b = primaryCoords[hit.segIdx + 1];
+        const aM = lngLatToLocalMeters(mkt.lng, mkt.lat, a[0], a[1]);
+        const bM = lngLatToLocalMeters(mkt.lng, mkt.lat, b[0], b[1]);
+        const oM = lngLatToLocalMeters(mkt.lng, mkt.lat, hit.obs.lng, hit.obs.lat);
+        const dx = bM.east - aM.east;
+        const dy = bM.north - aM.north;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const perpE = -dy / len;
+        const perpN = dx / len;
+
+        const leftM = { east: oM.east + perpE * 45, north: oM.north + perpN * 45 };
+        const rightM = { east: oM.east - perpE * 45, north: oM.north - perpN * 45 };
+        const minDistToAll = (ptM) =>
+          Math.min(
+            ...obstacles.map((o) => {
+              const om = lngLatToLocalMeters(mkt.lng, mkt.lat, o.lng, o.lat);
+              return Math.hypot(ptM.east - om.east, ptM.north - om.north);
+            })
+          );
+        const bestM = minDistToAll(leftM) >= minDistToAll(rightM) ? leftM : rightM;
+        const wpDelta = metersToLngLatDelta(mkt.lat, bestM.east, bestM.north);
+        const waypoint = [mkt.lng + wpDelta.dLng, mkt.lat + wpDelta.dLat];
+
+        const startPt = primaryCoords[0];
+        const endPt = primaryCoords[primaryCoords.length - 1];
+        const osrmDetour = await fetchOsrmRoute([startPt, waypoint, endPt]);
+
+        if (osrmDetour && osrmDetour.length >= 2 && !routeHitsObstacles(osrmDetour, obstacles, 18)) {
+          fireTruckRoutes[state.marketId].detour = osrmDetour;
+        } else {
+          fireTruckRoutes[state.marketId].detour = applyLocalAvoidanceCurve(
+            osrmDetour && osrmDetour.length >= 2 ? osrmDetour : primaryCoords,
+            obstacles,
+            20
+          );
+        }
+        rebuildScenarioScene();
+      }
+
       function rebuildScenarioScene() {
         htmlMarkers.forEach((m) => m.remove());
         htmlMarkers = [];
         clearGroup(step1Group);
         clearGroup(step2Group);
         clearGroup(memoGroup);
+        clearGroup(customFireGroup);
         step1Meshes = [];
         fireParticles = [];
         rippleMeshes = [];
@@ -1889,7 +2172,18 @@
         const mkt = MARKETS[state.marketId];
         step1Group.visible = state.activeStep === 1;
         step2Group.visible = state.activeStep === 2;
-        step3Group.visible = state.activeStep === 3 || state.showEvacRoute;
+        step3Group.visible = state.activeStep === 3;
+        customFireGroup.visible = Boolean(state.customFireZone);
+
+        // 0-A. 우산119안전센터 마커 (항상 표시)
+        const fsEl = document.createElement('div');
+        fsEl.className = 'map-badge map-badge--danger';
+        fsEl.textContent = '🚒 ' + USAN_FIRE_STATION.name + ' (동문대로 127)';
+        htmlMarkers.push(
+          new maplibregl.Marker({ element: fsEl, anchor: 'bottom' })
+            .setLngLat([USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat])
+            .addTo(map)
+        );
 
         // 0. 사용자 등록 소방안전 메모 마커 (모든 단계에서 상시 표시)
         const marketMemos = safetyMarkers.filter((m) => m.marketId === state.marketId);
@@ -1906,6 +2200,36 @@
           );
           pin.position.set(pos.east, 1.3, -pos.north);
           memoGroup.add(pin);
+
+          // 불법 주정차 / 적치물 반경 18m 진입 불가 구역 시각화
+          if (memo.category === '불법 주정차' || memo.category === '적치물/통로 장애') {
+            const noEntryCircle = new THREE.Mesh(
+              new THREE.CircleGeometry(18, 36),
+              new THREE.MeshBasicMaterial({
+                color: 0xef4444,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+              })
+            );
+            noEntryCircle.rotation.x = -Math.PI / 2;
+            noEntryCircle.position.set(pos.east, 0.06, -pos.north);
+            memoGroup.add(noEntryCircle);
+
+            const noEntryBorder = new THREE.Mesh(
+              new THREE.RingGeometry(17.2, 18.2, 36),
+              new THREE.MeshBasicMaterial({
+                color: 0xef4444,
+                transparent: true,
+                opacity: 0.8,
+                side: THREE.DoubleSide,
+              })
+            );
+            noEntryBorder.rotation.x = -Math.PI / 2;
+            noEntryBorder.position.set(pos.east, 0.07, -pos.north);
+            memoGroup.add(noEntryBorder);
+          }
 
           const el = document.createElement('button');
           el.type = 'button';
@@ -1993,23 +2317,42 @@
           });
         }
 
-        // STEP 02
-        if (state.activeStep === 2) {
-          const zone = fireSpreadZones[state.marketId];
-          const origin = lngLatToLocalMeters(mkt.lng, mkt.lat, zone.lng, zone.lat);
+        // 사용자 지정 화재 구역 또는 STEP 02 화재 시각화
+        const activeFireOrigin = state.customFireZone
+          ? {
+              lng: state.customFireZone.lng,
+              lat: state.customFireZone.lat,
+              name: state.customFireZone.name,
+            }
+          : state.activeStep === 2
+            ? {
+                lng: fireSpreadZones[state.marketId].lng,
+                lat: fireSpreadZones[state.marketId].lat,
+                name: fireSpreadZones[state.marketId].originName,
+              }
+            : null;
+
+        if (activeFireOrigin) {
+          const targetGroup = state.customFireZone ? customFireGroup : step2Group;
+          const origin = lngLatToLocalMeters(
+            mkt.lng,
+            mkt.lat,
+            activeFireOrigin.lng,
+            activeFireOrigin.lat
+          );
           const cluster = new THREE.Group();
           cluster.position.set(origin.east, 0, -origin.north);
-          step2Group.add(cluster);
+          targetGroup.add(cluster);
 
-          const count = state.fireTestActive ? 34 : 24;
+          const count = state.fireTestActive || state.customFireZone ? 34 : 24;
           for (let i = 0; i < count; i += 1) {
             const isSmoke = i >= count * 0.45;
             const mesh = new THREE.Mesh(
-              new THREE.SphereGeometry(isSmoke ? 0.9 : 0.6, 8, 8),
+              new THREE.SphereGeometry(isSmoke ? 1.1 : 0.75, 8, 8),
               new THREE.MeshBasicMaterial({
                 color: isSmoke ? 0x334155 : i % 2 === 0 ? 0xf97316 : 0xef4444,
                 transparent: true,
-                opacity: isSmoke ? 0.5 : 0.9,
+                opacity: isSmoke ? 0.55 : 0.92,
               })
             );
             cluster.add(mesh);
@@ -2018,8 +2361,8 @@
               isSmoke,
               phase: Math.random(),
               speed: isSmoke ? 0.32 + Math.random() * 0.2 : 0.65 + Math.random() * 0.35,
-              driftX: (Math.random() - 0.5) * 2.2,
-              driftZ: (Math.random() - 0.5) * 2.2,
+              driftX: (Math.random() - 0.5) * 2.4,
+              driftZ: (Math.random() - 0.5) * 2.4,
             });
           }
 
@@ -2029,25 +2372,29 @@
               new THREE.MeshBasicMaterial({
                 color: 0xef4444,
                 transparent: true,
-                opacity: 0.6,
+                opacity: 0.65,
                 side: THREE.DoubleSide,
               })
             );
             ripple.rotation.x = -Math.PI / 2;
-            ripple.position.set(origin.east, 0.12, -origin.north);
-            step2Group.add(ripple);
+            ripple.position.set(origin.east, 0.14, -origin.north);
+            targetGroup.add(ripple);
             rippleMeshes.push(ripple);
           }
 
           const oEl = document.createElement('div');
           oEl.className = 'map-badge map-badge--danger';
-          oEl.textContent = '🔥 ' + zone.originName;
+          oEl.textContent = '🔥 ' + activeFireOrigin.name;
           htmlMarkers.push(
             new maplibregl.Marker({ element: oEl, anchor: 'bottom' })
-              .setLngLat([zone.lng, zone.lat])
+              .setLngLat([activeFireOrigin.lng, activeFireOrigin.lat])
               .addTo(map)
           );
+        }
 
+        // STEP 02 인접 점포 경보등
+        if (state.activeStep === 2) {
+          const zone = fireSpreadZones[state.marketId];
           zone.adjacentStores.forEach((s) => {
             const p = lngLatToLocalMeters(mkt.lng, mkt.lat, s.lng, s.lat);
             const beacon = new THREE.Mesh(
@@ -2069,25 +2416,32 @@
           });
         }
 
-        // STEP 03 및 대피/소방차 경로 업데이트
-        const showFireRoute = state.activeStep === 3 || state.showFireTruckRoute;
-        const showEvac = state.activeStep === 3 || state.showEvacRoute;
+      // STEP 03 및 우산119안전센터 소방차 출동 경로 업데이트
+      const showFireRoute =
+        state.activeStep === 3 || state.showFireTruckRoute || state.fireTruckSimActive;
 
-        // 불법 주정차 / 적치물 메모가 기본 소방차 경로를 막는지 검사
-        const ftRoute = fireTruckRoutes[state.marketId];
-        const blockingMemos = marketMemos.filter(
-          (m) => m.category === '불법 주정차' || m.category === '적치물/통로 장애'
-        );
-        const memoBlocksPrimary = blockingMemos.some((m) =>
-          ftRoute.primary.slice(1).some((pt) => distanceMeters(m.lng, m.lat, pt[0], pt[1]) <= 24)
-        );
-        state.detourActive = showFireRoute && memoBlocksPrimary;
+      // 불법 주정차 / 적치물 메모가 기본 소방차 경로를 막는지 검사 (반경 20m 세그먼트 충돌 판정)
+      const ftRoute = fireTruckRoutes[state.marketId];
+      const blockingMemos = marketMemos.filter(
+        (m) => m.category === '불법 주정차' || m.category === '적치물/통로 장애'
+      );
+      const hitResult = routeHitsObstacles(ftRoute.primary, blockingMemos, 20);
+      const memoBlocksPrimary = Boolean(hitResult);
+      state.detourActive = showFireRoute && memoBlocksPrimary;
+
+      if (memoBlocksPrimary) {
+        if (routeHitsObstacles(ftRoute.detour, blockingMemos, 18)) {
+          ftRoute.detour = applyLocalAvoidanceCurve(ftRoute.primary, blockingMemos, 20);
+        }
+        refreshDynamicDetour(blockingMemos, ftRoute.primary);
+      } else {
+        lastDetourKey = '';
+      }
 
         if (map.isStyleLoaded()) {
           const accSrc = map.getSource('accessible-routes');
           const blkSrc = map.getSource('blocked-routes');
           const detourSrc = map.getSource('detour-routes');
-          const evacSrc = map.getSource('evacuation-guide');
 
           if (accSrc) {
             const accFeatures = [];
@@ -2125,7 +2479,7 @@
             if (showFireRoute && memoBlocksPrimary) {
               blkFeatures.push({
                 type: 'Feature',
-                geometry: { type: 'LineString', coordinates: ftRoute.primary.slice(1) },
+                geometry: { type: 'LineString', coordinates: ftRoute.primary.slice(2) },
               });
             }
             blkSrc.setData({ type: 'FeatureCollection', features: blkFeatures });
@@ -2144,13 +2498,9 @@
                 : [],
             });
           }
-
-          if (evacSrc && !showEvac) {
-            evacSrc.setData({ type: 'FeatureCollection', features: [] });
-          }
         }
 
-        if (showEvac || state.activeStep === 3) {
+        if (state.activeStep === 3) {
           fireFacilities
             .filter((f) => f.marketId === state.marketId)
             .forEach((f) => {
@@ -2165,9 +2515,7 @@
                   .addTo(map)
               );
             });
-        }
 
-        if (state.activeStep === 3) {
           blockedRoutes
             .filter((r) => r.marketId === state.marketId)
             .forEach((r) => {
@@ -2285,7 +2633,6 @@
             '<div class="legend-row">' +
             '<span class="legend-item"><i class="swatch swatch-acc"></i>소방차 진입 가능</span>' +
             '<span class="legend-item"><i class="swatch swatch-blk"></i>적치물 진입 불가</span>' +
-            '<span class="legend-item"><i class="swatch swatch-evac"></i>비상구 대피 유도</span>' +
             '</div>' +
             '<button type="button" id="report-119-btn" class="report-119-btn">📞 119 위치 좌표 자동 신고</button>' +
             '<div id="report-toast" class="report-toast" style="display:none"></div></div>';
@@ -2303,25 +2650,14 @@
           });
         }
 
-        // 대피 거리 및 우회 경로 상태 추가 표시
+        // 우회 경로 상태 추가 표시
         const panel = dock.querySelector('.scenario-panel');
-        if (panel) {
-          if (state.showEvacRoute || state.activeStep === 3) {
-            const evacDiv = document.createElement('div');
-            evacDiv.id = 'evac-distance-pill';
-            evacDiv.className = 'evac-pill';
-            evacDiv.textContent = state.evacExitName
-              ? '🚪 대피 유도: ' + state.evacExitName + ' (약 ' + state.evacDistanceMeters + 'm)'
-              : '🚪 가장 가까운 비상구 대피 경로 계산 중...';
-            panel.appendChild(evacDiv);
-          }
-          if (state.detourActive) {
-            const detourDiv = document.createElement('div');
-            detourDiv.className = 'detour-pill';
-            detourDiv.textContent =
-              '⚠️ 불법 주정차·적치물 감지로 소방차 우회 진입 경로(주황 점선) 활성화';
-            panel.appendChild(detourDiv);
-          }
+        if (panel && state.detourActive) {
+          const detourDiv = document.createElement('div');
+          detourDiv.className = 'detour-pill';
+          detourDiv.textContent =
+            '⚠️ 불법 주정차·적치물 감지로 소방차 우회 진입 경로(주황 점선) 활성화';
+          panel.appendChild(detourDiv);
         }
       }
 
@@ -2469,51 +2805,9 @@
       joyBase.addEventListener('pointerup', resetJoy);
       joyBase.addEventListener('pointercancel', resetJoy);
 
-      const jumpBtn = document.getElementById('jump-btn');
-      jumpBtn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        mobileJump = true;
-      });
-      jumpBtn.addEventListener('pointerup', (e) => {
-        e.stopPropagation();
-        mobileJump = false;
-      });
-      jumpBtn.addEventListener('pointerleave', () => {
-        mobileJump = false;
-      });
-
       // =========================================================================
       // 9. HUD 버튼 이벤트
       // =========================================================================
-      document.querySelectorAll('[data-market]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const nextId = btn.getAttribute('data-market');
-          state.marketId = nextId;
-          document
-            .querySelectorAll('[data-market]')
-            .forEach((b) => b.classList.toggle('is-active', b === btn));
-
-          const mkt = MARKETS[nextId];
-          charPhysics.east = 0;
-          charPhysics.north = 0;
-          charPhysics.headingRad = Math.PI;
-          charPhysics.jumpHeight = 0;
-          charPhysics.jumpVelocity = 0;
-          charPhysics.isJumping = false;
-          charPhysics.lastApproachedId = '';
-          state.charGps = { lng: mkt.lng, lat: mkt.lat };
-          document.getElementById('checklist-modal').classList.add('hidden');
-
-          map.jumpTo({
-            center: [mkt.lng, mkt.lat],
-            zoom: 18.6,
-            pitch: 58,
-            bearing: mkt.initialBearing,
-          });
-          rebuildScenarioScene();
-        });
-      });
-
       function setStep(stepNum) {
         state.activeStep = stepNum;
         document
@@ -2589,9 +2883,67 @@
           saveMemos(safetyMarkers);
           modal.classList.add('hidden');
           rebuildScenarioScene();
+          renderMemoTable();
           showToast('소방안전 메모 마커가 삭제되었습니다.');
         };
       }
+
+      function renderMemoTable() {
+        const body = document.getElementById('memo-table-body');
+        if (!body) return;
+        if (safetyMarkers.length === 0) {
+          body.innerHTML =
+            '<p class="sensor-summary" style="margin:8px 0">등록된 소방안전 메모·신고 내역이 없습니다.</p>';
+          return;
+        }
+        const rowsHtml = safetyMarkers
+          .map((m, idx) => {
+            const catMeta = MEMO_CATEGORIES[m.category] || MEMO_CATEGORIES['기타 위험요소'];
+            return (
+              '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td style="white-space:nowrap">' + m.createdAt + '</td>' +
+              '<td style="white-space:nowrap">' + catMeta.icon + ' ' + m.category + '</td>' +
+              '<td><span class="status-pill status-pill--' +
+              (m.severity === '높음' ? 'danger' : 'warning') +
+              '">' + m.severity + '</span></td>' +
+              '<td style="white-space:nowrap;font-variant-numeric:tabular-nums">' +
+              m.lat.toFixed(5) + ', ' + m.lng.toFixed(5) + '</td>' +
+              '<td>' + (m.memo || '').replace(/</g, '&lt;') + '</td>' +
+              '<td><button type="button" class="table-del-btn" data-del-id="' + m.id + '">삭제</button></td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+
+        body.innerHTML =
+          '<div class="memo-table-wrap"><table class="memo-table">' +
+          '<thead><tr><th>번호</th><th>등록 시각</th><th>카테고리</th><th>위험도</th><th>위도·경도</th><th>상세 메모</th><th>관리</th></tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody></table></div>';
+
+        body.querySelectorAll('[data-del-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-id');
+            safetyMarkers = safetyMarkers.filter((m) => m.id !== id);
+            saveMemos(safetyMarkers);
+            rebuildScenarioScene();
+            renderMemoTable();
+            showToast('신고 내역이 삭제되었습니다.');
+          });
+        });
+      }
+
+      document.getElementById('table-toggle-btn').addEventListener('click', (e) => {
+        const modal = document.getElementById('memo-table-modal');
+        const isHidden = modal.classList.toggle('hidden');
+        e.currentTarget.classList.toggle('is-active', !isHidden);
+        if (!isHidden) renderMemoTable();
+      });
+
+      document.getElementById('close-table-btn').addEventListener('click', () => {
+        document.getElementById('memo-table-modal').classList.add('hidden');
+        document.getElementById('table-toggle-btn').classList.remove('is-active');
+      });
 
       document.getElementById('memo-btn').addEventListener('click', () => {
         openMemoModal(null);
@@ -2633,6 +2985,7 @@
         saveMemos(safetyMarkers);
         document.getElementById('memo-modal').classList.add('hidden');
         rebuildScenarioScene();
+        renderMemoTable();
         showToast('소방안전 메모가 저장되었습니다. (총 ' + safetyMarkers.length + '건)');
       });
 
@@ -2711,18 +3064,132 @@
         showToast('엑셀 호환 CSV 파일(' + safetyMarkers.length + '건)을 다운로드했습니다.');
       });
 
-      // 3. 대피 경로 보기 토글
-      document.getElementById('evac-toggle-btn').addEventListener('click', (e) => {
-        state.showEvacRoute = !state.showEvacRoute;
-        e.currentTarget.classList.toggle('is-active', state.showEvacRoute);
+      // 3. 우산119안전센터 소방차 출동 시뮬레이션 & 복귀 UI 동기화
+      function syncFireTruckUi() {
+        const simBtn = document.getElementById('firetruck-sim-btn');
+        const retBtn = document.getElementById('firetruck-return-btn');
+        const badge = document.getElementById('firetruck-status-badge');
+
+        if (state.fireTruckStatus === 'idle') {
+          simBtn.style.display = 'inline-flex';
+          simBtn.classList.remove('is-active');
+          simBtn.textContent = '🚒 소방차 출동 시뮬레이션';
+          retBtn.style.display = 'none';
+          badge.style.display = 'none';
+        } else if (state.fireTruckStatus === 'dispatching') {
+          simBtn.style.display = 'inline-flex';
+          simBtn.classList.add('is-active');
+          simBtn.textContent = '🚒 출동 진행 중...';
+          retBtn.style.display = 'inline-flex';
+          badge.style.display = 'block';
+          badge.textContent = state.detourActive
+            ? '⚠️ 불법 주정차/적치물 감지 → 우회 경로로 출동 중'
+            : '🚒 우산119안전센터에서 현장으로 출동 중';
+        } else if (state.fireTruckStatus === 'arrived') {
+          simBtn.style.display = 'none';
+          retBtn.style.display = 'inline-flex';
+          badge.style.display = 'block';
+          badge.textContent = '🚨 현장 도착 완료 - 화재 진압 및 대응 중';
+        }
+      }
+
+      async function applyFireZone(lng, lat, label) {
+        state.customFireZone = { lng, lat, name: label || '사용자 지정 화재 구역' };
+        state.showFireTruckRoute = true;
+        if (state.fireTruckStatus === 'arrived') {
+          state.fireTruckStatus = 'idle';
+          state.fireTruckSimActive = false;
+          state.fireTruckProgress = 0;
+          syncFireTruckUi();
+        }
+
+        const badge = document.getElementById('fire-zone-badge');
+        badge.style.display = 'block';
+        badge.textContent =
+          '🔥 화재 발생 중 (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')';
+        document.getElementById('fire-clear-btn').style.display = 'inline-flex';
+
+        const startPt = [USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat];
+        const endPt = [lng, lat];
+        const osrmPrimary = await fetchOsrmRoute([startPt, endPt]);
+        if (osrmPrimary && osrmPrimary.length >= 2) {
+          fireTruckRoutes.malbau.primary = osrmPrimary;
+        } else {
+          fireTruckRoutes.malbau.primary = [startPt, [126.9221, 35.1754], endPt];
+        }
+        lastDetourKey = '';
         rebuildScenarioScene();
+        showToast('🔥 화재 구역 지정 완료! 우산119안전센터 출동 경로가 재계산되었습니다.');
+      }
+
+      async function clearFireZone() {
+        state.customFireZone = null;
+        document.getElementById('fire-zone-badge').style.display = 'none';
+        document.getElementById('fire-clear-btn').style.display = 'none';
+        const startPt = [USAN_FIRE_STATION.lng, USAN_FIRE_STATION.lat];
+        const endPt = [fireSpreadZones.malbau.lng, fireSpreadZones.malbau.lat];
+        const osrmPrimary = await fetchOsrmRoute([startPt, endPt]);
+        if (osrmPrimary && osrmPrimary.length >= 2) {
+          fireTruckRoutes.malbau.primary = osrmPrimary;
+        }
+        lastDetourKey = '';
+        rebuildScenarioScene();
+        showToast('화재 구역이 초기화되었습니다.');
+      }
+
+      function handleFireMapClick(ev) {
+        if (!state.isPickingFireZone) return;
+        state.isPickingFireZone = false;
+        document.getElementById('fire-pick-btn').classList.remove('is-active');
+        applyFireZone(ev.lngLat.lng, ev.lngLat.lat, '지도 지정 화재 구역');
+      }
+
+      document.getElementById('fire-pick-btn').addEventListener('click', (e) => {
+        state.isPickingFireZone = !state.isPickingFireZone;
+        e.currentTarget.classList.toggle('is-active', state.isPickingFireZone);
+        map.off('click', handleFireMapClick);
+        if (!state.isPickingFireZone) {
+          showToast('화재 구역 지정 모드를 종료했습니다.');
+          return;
+        }
+        showToast('지도 위 원하는 위치를 클릭하면 화재 구역이 지정됩니다.');
+        map.once('click', handleFireMapClick);
       });
 
-      // 4. 소방차 진입 경로 토글
-      document.getElementById('firetruck-toggle-btn').addEventListener('click', (e) => {
-        state.showFireTruckRoute = !state.showFireTruckRoute;
-        e.currentTarget.classList.toggle('is-active', state.showFireTruckRoute);
+      document.getElementById('fire-here-btn').addEventListener('click', () => {
+        state.isPickingFireZone = false;
+        map.off('click', handleFireMapClick);
+        document.getElementById('fire-pick-btn').classList.remove('is-active');
+        applyFireZone(state.charGps.lng, state.charGps.lat, '전룡이 위치 화재 구역');
+      });
+
+      document.getElementById('fire-clear-btn').addEventListener('click', () => {
+        clearFireZone();
+      });
+
+      document.getElementById('firetruck-sim-btn').addEventListener('click', () => {
+        if (state.fireTruckStatus === 'dispatching') return;
+        state.fireTruckSimActive = true;
+        state.fireTruckStatus = 'dispatching';
+        state.showFireTruckRoute = true;
+        state.fireTruckProgress = 0;
         rebuildScenarioScene();
+        syncFireTruckUi();
+        showToast(
+          state.detourActive
+            ? '⚠️ 불법 주정차/적치물 감지 → 우회 경로로 출동합니다!'
+            : '🚒 우산119안전센터에서 말바우시장으로 소방차가 출동했습니다!'
+        );
+      });
+
+      document.getElementById('firetruck-return-btn').addEventListener('click', () => {
+        state.fireTruckSimActive = false;
+        state.fireTruckStatus = 'idle';
+        state.showFireTruckRoute = false;
+        state.fireTruckProgress = 0;
+        rebuildScenarioScene();
+        syncFireTruckUi();
+        showToast('🚒 소방차가 우산119안전센터로 복귀했습니다.');
       });
 
       // =========================================================================
@@ -2730,6 +3197,51 @@
       // =========================================================================
       let prevTime = performance.now();
       let lastUiSync = 0;
+
+      function updateFireTruckTransform(routeCoords, progress, elapsed) {
+        const mkt = MARKETS[state.marketId];
+        if (!routeCoords || routeCoords.length < 2) return;
+
+        // 경로 전체 세그먼트 길이 계산
+        const localPts = routeCoords.map((c) => lngLatToLocalMeters(mkt.lng, mkt.lat, c[0], c[1]));
+        const segLens = [];
+        let totalLen = 0;
+        for (let i = 0; i < localPts.length - 1; i += 1) {
+          const len = Math.hypot(
+            localPts[i + 1].east - localPts[i].east,
+            localPts[i + 1].north - localPts[i].north
+          );
+          segLens.push(len);
+          totalLen += len;
+        }
+        let targetDist = Math.max(0, Math.min(1, progress)) * totalLen;
+        let segIdx = 0;
+        while (segIdx < segLens.length - 1 && targetDist > segLens[segIdx]) {
+          targetDist -= segLens[segIdx];
+          segIdx += 1;
+        }
+        const segLen = Math.max(0.001, segLens[segIdx]);
+        const frac = targetDist / segLen;
+        const p0 = localPts[segIdx];
+        const p1 = localPts[segIdx + 1];
+
+        const curEast = p0.east + (p1.east - p0.east) * frac;
+        const curNorth = p0.north + (p1.north - p0.north) * frac;
+        const dx = p1.east - p0.east;
+        const dz = -p1.north - -p0.north;
+
+        fireTruckRig.root.position.set(curEast, 0, -curNorth);
+        const targetAngle = Math.atan2(dx, dz);
+        let diff = targetAngle - fireTruckRig.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        fireTruckRig.root.rotation.y += diff * 0.18;
+
+        // 경광등 점멸
+        const flash = Math.sin(elapsed * 14) > 0;
+        fireTruckRig.leftLight.material.color.setHex(flash ? 0xff2222 : 0x450a0a);
+        fireTruckRig.rightLight.material.color.setHex(flash ? 0x1e3a8a : 0x38bdf8);
+      }
 
       function tick(now) {
         requestAnimationFrame(tick);
@@ -2746,7 +3258,6 @@
 
         const mx = Math.abs(joyState.x) > 0.05 ? joyState.x : kx;
         const my = Math.abs(joyState.y) > 0.05 ? joyState.y : ky;
-        const jumpPressed = Boolean(keyState['Space']) || mobileJump;
 
         const mag = Math.hypot(mx, my);
         const nx = mag > 1 ? mx / mag : mx;
@@ -2757,23 +3268,9 @@
           const bearingRad = (map.getBearing() * Math.PI) / 180;
           const moveEast = ny * Math.sin(bearingRad) + nx * Math.cos(bearingRad);
           const moveNorth = ny * Math.cos(bearingRad) - nx * Math.sin(bearingRad);
-          charPhysics.east += moveEast * 7.5 * dt;
-          charPhysics.north += moveNorth * 7.5 * dt;
+          charPhysics.east += moveEast * 18.0 * dt; // 이동 속도 2배 (9.0 -> 18.0)
+          charPhysics.north += moveNorth * 18.0 * dt;
           charPhysics.headingRad = Math.atan2(moveEast, -moveNorth);
-        }
-
-        if (jumpPressed && !charPhysics.isJumping) {
-          charPhysics.isJumping = true;
-          charPhysics.jumpVelocity = 6.2;
-        }
-        if (charPhysics.isJumping) {
-          charPhysics.jumpHeight += charPhysics.jumpVelocity * dt;
-          charPhysics.jumpVelocity -= 18 * dt;
-          if (charPhysics.jumpHeight <= 0) {
-            charPhysics.jumpHeight = 0;
-            charPhysics.jumpVelocity = 0;
-            charPhysics.isJumping = false;
-          }
         }
 
         const mkt = MARKETS[state.marketId];
@@ -2788,13 +3285,26 @@
 
         rig.root.position.set(charPhysics.east, 0, -charPhysics.north);
         rig.root.rotation.y = charPhysics.headingRad;
-        animateJeonryongi(
-          rig,
-          charPhysics.isMoving,
-          charPhysics.isJumping,
-          charPhysics.jumpHeight,
-          elapsed
-        );
+        animateJeonryongi(rig, charPhysics.isMoving, elapsed);
+
+        // 3D 소방차 위치 & 출동 애니메이션 (도착 후 현장에 정차 유지, 경광등 계속 점멸)
+        const ftRoute = fireTruckRoutes[state.marketId];
+        const activeRoute = state.detourActive ? ftRoute.detour : ftRoute.primary;
+        fireTruckRig.root.visible = true;
+        if (state.fireTruckStatus === 'dispatching') {
+          state.fireTruckProgress = Math.min(1, state.fireTruckProgress + dt * 0.085);
+          if (state.fireTruckProgress >= 1) {
+            state.fireTruckProgress = 1;
+            state.fireTruckStatus = 'arrived';
+            syncFireTruckUi();
+            showToast('🚨 현장 도착 완료 - 화재 진압 및 대응 중');
+          }
+          updateFireTruckTransform(activeRoute, state.fireTruckProgress, elapsed);
+        } else if (state.fireTruckStatus === 'arrived') {
+          updateFireTruckTransform(activeRoute, 1, elapsed);
+        } else {
+          updateFireTruckTransform(activeRoute, 0, elapsed);
+        }
 
         // STEP 01 근접 감지 & 마커 펄스
         if (state.activeStep === 1) {
@@ -2826,8 +3336,8 @@
           }
         }
 
-        // STEP 02 불꽃/연기 + 경보등 + 파동
-        if (state.activeStep === 2) {
+        // STEP 02 또는 사용자 지정 화재 구역 불꽃/연기 + 파동 애니메이션
+        if (state.activeStep === 2 || state.customFireZone) {
           fireParticles.forEach((p) => {
             const prog = (elapsed * p.speed + p.phase) % 1;
             p.mesh.position.y = 0.6 + prog * (p.isSmoke ? 16 : 6.5);
@@ -2838,11 +3348,13 @@
             );
             p.mesh.material.opacity = p.isSmoke ? (1 - prog) * 0.55 : (1 - prog) * 0.9;
           });
-          const blink = Math.sin(elapsed * 10) > 0;
-          beaconMeshes.forEach((b) => {
-            b.material.opacity = blink ? 0.95 : 0.25;
-            b.scale.setScalar(blink ? 1.2 : 0.85);
-          });
+          if (state.activeStep === 2) {
+            const blink = Math.sin(elapsed * 10) > 0;
+            beaconMeshes.forEach((b) => {
+              b.material.opacity = blink ? 0.95 : 0.25;
+              b.scale.setScalar(blink ? 1.2 : 0.85);
+            });
+          }
           const maxR = fireSpreadZones[state.marketId].spreadRadiusMeters;
           rippleMeshes.forEach((ring, idx) => {
             const t = (elapsed * 0.45 + idx * 0.33) % 1;
@@ -2852,79 +3364,57 @@
           });
         }
 
-        // STEP 03 또는 대피 경로 보기 활성화 시 대피 유도 화살표 & 유도선 & 거리 계산
-        if (state.activeStep === 3 || state.showEvacRoute) {
-          step3Group.visible = true;
-          const exits = fireFacilities.filter(
-            (f) => f.marketId === state.marketId && f.type === 'exit'
-          );
-          if (exits.length > 0) {
-            let closest = exits[0];
-            let minD = Infinity;
-            exits.forEach((ex) => {
-              const d = distanceMeters(charLng, charLat, ex.lng, ex.lat);
-              if (d < minD) {
-                minD = d;
-                closest = ex;
-              }
-            });
-            state.evacDistanceMeters = Math.round(minD);
-            state.evacExitName = closest.name;
-
-            const exLocal = lngLatToLocalMeters(mkt.lng, mkt.lat, closest.lng, closest.lat);
-            const dx = exLocal.east - charPhysics.east;
-            const dz = -exLocal.north - -charPhysics.north;
-            const angle = Math.atan2(dx, dz);
-            evacArrows.forEach((arrow, idx) => {
-              const frac = (idx / evacArrows.length + ((elapsed * 0.35) % 1)) % 1;
-              const df = Math.max(0.12, frac * 0.92);
-              arrow.position.x = charPhysics.east + dx * df;
-              arrow.position.z = -charPhysics.north + dz * df;
-              arrow.rotation.y = angle;
-            });
-
-            if (now - lastUiSync > 120 && map.isStyleLoaded()) {
-              const evacSrc = map.getSource('evacuation-guide');
-              if (evacSrc) {
-                evacSrc.setData({
-                  type: 'FeatureCollection',
-                  features: [
-                    {
-                      type: 'Feature',
-                      geometry: {
-                        type: 'LineString',
-                        coordinates: [
-                          [charLng, charLat],
-                          [closest.lng, closest.lat],
-                        ],
-                      },
-                    },
-                  ],
-                });
-              }
-              const pill = document.getElementById('evac-distance-pill');
-              if (pill) {
-                pill.textContent =
-                  '🚪 대피 유도: ' +
-                  closest.name +
-                  ' (예상 대피 거리: 약 ' +
-                  Math.round(minD) +
-                  'm)';
-              }
-            }
+        // 시장 내부 -> 바깥 큰길(대로변) 초록색 유도선 및 3D 화살표 유지
+        let closestRoad = MAIN_ROAD_POINTS[0];
+        let minRoadD = Infinity;
+        MAIN_ROAD_POINTS.forEach((pt) => {
+          const d = distanceMeters(charLng, charLat, pt.lng, pt.lat);
+          if (d < minRoadD) {
+            minRoadD = d;
+            closestRoad = pt;
           }
-        } else {
-          step3Group.visible = false;
-        }
+        });
+        const roadLocal = lngLatToLocalMeters(mkt.lng, mkt.lat, closestRoad.lng, closestRoad.lat);
+        const rdx = roadLocal.east - charPhysics.east;
+        const rdz = -roadLocal.north - -charPhysics.north;
+        const rAngle = Math.atan2(rdx, rdz);
+        mainRoadArrows.forEach((arrow, idx) => {
+          const frac = (idx / mainRoadArrows.length + ((elapsed * 0.35) % 1)) % 1;
+          const df = Math.max(0.12, frac * 0.92);
+          arrow.position.x = charPhysics.east + rdx * df;
+          arrow.position.z = -charPhysics.north + rdz * df;
+          arrow.rotation.y = rAngle;
+        });
 
         if (now - lastUiSync > 100) {
           lastUiSync = now;
           document.getElementById('gps-readout').textContent =
             '🧭 위도 ' + charLat.toFixed(6) + ' · 경도 ' + charLng.toFixed(6);
+          if (map.isStyleLoaded()) {
+            const mrSrc = map.getSource('main-road-guide');
+            if (mrSrc) {
+              mrSrc.setData({
+                type: 'FeatureCollection',
+                features: [
+                  {
+                    type: 'Feature',
+                    geometry: {
+                      type: 'LineString',
+                      coordinates: [
+                        [charLng, charLat],
+                        [closestRoad.lng, closestRoad.lat],
+                      ],
+                    },
+                  },
+                ],
+              });
+            }
+          }
         }
       }
 
       renderScenarioDock();
+      initRealLocationsAndRoutes();
       requestAnimationFrame(tick);
     </script>
   </body>
